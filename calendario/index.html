@@ -51,18 +51,16 @@
   .m-rech{background:#3d1d1d; color:#e08d8d;}
   .mmas{background:#2c3640; color:var(--texto); text-align:center;}
   .mdia.sel{border-color:var(--turq); background:#233038;}
-  #detalle{margin-top:14px;}
-  #detalle h2{margin-bottom:8px;}
-  #detalle .tarjeta{font-size:21px; padding:16px;}
-  #detalle .tarjeta .dia{font-size:19px;}
-  #detalle .tarjeta .cli{font-size:22px;}
-  #detalle .tarjeta .det{font-size:18px;}
-  #detalle .vacio{text-align:center; opacity:.6; padding:12px;}
   .tabs{display:flex; gap:8px; margin-top:14px;}
   .tab{flex:1; padding:12px 4px; font-size:16px; font-weight:700; border-radius:12px; border:2px solid var(--borde); background:var(--campo); color:var(--texto); cursor:pointer;}
   .tab.activa{background:var(--turq); color:#10201d; border-color:var(--turq);}
   select{width:100%; font-size:20px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); font-family:inherit; margin-bottom:6px;}
   .info{line-height:1.55; font-size:17px;}
+  .modal-fondo{position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:200; display:flex; align-items:center; justify-content:center; padding:20px;}
+  .modal-caja{background:#12351f; border:3px solid #35b36b; color:#b8f0cf; max-width:440px; width:100%; border-radius:16px; padding:20px; font-size:19px; max-height:85vh; display:flex; flex-direction:column;}
+  .modal-caja .mtit{font-weight:700; margin-bottom:10px; font-size:21px;}
+  .modal-caja .mtxt{overflow-y:auto; white-space:pre-wrap; line-height:1.5; margin-bottom:16px; font-size:18px;}
+  .modal-caja .mbtn{flex:1; padding:14px; font-size:18px; font-weight:700; border:none; border-radius:12px; cursor:pointer;}
   .oculto{display:none !important;}
 </style>
 </head>
@@ -73,7 +71,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v5 · 6 dic 22:38</div>
+    <div class="pie">Gonpalu 2026 · Calendario v6 · 6 dic 22:46</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -91,7 +89,6 @@
       <button id="mes-sig" type="button">▶</button>
     </div>
     <div id="mes-grid"></div>
-    <div id="detalle"></div>
   </div>
   </div>
   <div id="sec-cli" class="oculto">
@@ -107,16 +104,27 @@
   <div id="sec-aj" class="oculto">
     <h2>Información de la app</h2>
     <div class="tarjeta info">
-      📅 <b>Calendario</b>: el mes con los servicios apuntados. Toca un día para ver sus servicios en grande.<br><br>
+      📅 <b>Calendario</b>: el mes con los servicios apuntados. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: los servicios de cada cliente. Desde ahí aceptas o rechazas los pendientes.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v5 · 6 dic
+      Versión: Gonpalu 2026 · Calendario v6 · 6 dic
     </div>
     <div class="tarjeta info">🔑 <b>Clave desactivada por ahora</b>: la app entra directo, sin pedir clave.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v5 · 6 dic 22:38</div>
+    <div class="pie">Gonpalu 2026 · Calendario v6 · 6 dic 22:46</div>
   </div>
 </main>
+<div id="modal-dia" class="modal-fondo oculto">
+  <div class="modal-caja">
+    <div class="mtit" id="modal-tit"></div>
+    <div class="mtxt" id="modal-txt"></div>
+    <div style="display:flex; gap:8px;">
+      <button class="mbtn" id="modal-copiar" style="background:#1d4d33; color:#b8f0cf;">📋 Copiar</button>
+      <button class="mbtn" id="modal-enviar" style="background:#35b36b; color:#0c2417;">📤 Enviar</button>
+      <button class="mbtn" id="modal-cerrar" style="background:#2c3640; color:#ece7dd;">✖</button>
+    </div>
+  </div>
+</div>
 <script src="../config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -174,7 +182,7 @@ function llenarClientes(){
 }
 $("fcli").onchange = () => pintar(datosServicios);
 function pintar(lista){
-  datosServicios = lista; pintarMes(); pintarDetalle(); llenarClientes();
+  datosServicios = lista; pintarMes(); llenarClientes();
   $("aviso").style.display = "none"; $("aviso").className = "";
   const f = $("fcli").value;
   const lf = f ? lista.filter(s => s.cliente === f) : lista;
@@ -225,7 +233,7 @@ function pintarMes(){
     const fecha = y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
     const c = document.createElement("div"); c.className = "mdia" + (fecha === hoy ? " hoy" : "") + (fecha === selFecha ? " sel" : "");
     c.innerHTML = '<div class="mnum">' + d + '</div>';
-    c.onclick = () => { selFecha = fecha; pintarMes(); pintarDetalle(); };
+    c.onclick = () => { selFecha = fecha; pintarMes(); abrirDia(fecha); };
     const lista = porDia[fecha] || [];
     lista.slice(0,2).forEach(s => {
       const ch = document.createElement("div");
@@ -237,20 +245,49 @@ function pintarMes(){
     grid.appendChild(c);
   }
 }
-function pintarDetalle(){
-  const box = $("detalle");
-  if (!selFecha){ box.innerHTML = ""; return; }
-  const lista = datosServicios.filter(s => diaISO(s.dia) === selFecha);
-  let f = new Date(selFecha + "T12:00:00");
+function textoDia(fecha, lista){
+  let f = new Date(fecha + "T12:00:00");
   const tit = f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" });
-  box.innerHTML = '<h2>' + tit.charAt(0).toUpperCase() + tit.slice(1) + '</h2>';
-  if (!lista.length){ box.innerHTML += '<div class="vacio">Sin servicios este día.</div>'; return; }
-  lista.forEach(sv => { const t = tarjeta(sv); box.appendChild(t); });
+  let txt = "Servicios del " + tit + ":\n\n";
+  if (!lista.length) return txt + "Sin servicios este día.";
+  lista.forEach((sv, i) => {
+    txt += (i+1) + ". " + sv.cliente + " — " + sv.origen + (sv.destino && sv.destino !== "—" ? " → " + sv.destino : "") + "\n";
+    let det = [];
+    if (sv.cantidad) det.push(sv.cantidad + " palets");
+    if (sv.peso) det.push(sv.peso + " kg");
+    const hora = String(sv.dia).match(/(\d{1,2}:\d{2})/);
+    if (hora) det.push("hora " + hora[1]);
+    det.push(sv.estado);
+    txt += "   " + det.join(" · ") + "\n";
+    if (sv.notas) txt += "   Notas: " + sv.notas + "\n";
+  });
+  return txt;
 }
+function abrirDia(fecha){
+  const lista = datosServicios.filter(s => diaISO(s.dia) === fecha);
+  const txt = textoDia(fecha, lista);
+  const tit = txt.split("\n")[0];
+  $("modal-tit").textContent = "📅 " + tit;
+  $("modal-txt").textContent = txt.split("\n").slice(2).join("\n") || "Sin servicios este día.";
+  $("modal-dia").classList.remove("oculto");
+}
+$("modal-cerrar").onclick = () => $("modal-dia").classList.add("oculto");
+$("modal-dia").onclick = (e) => { if (e.target === $("modal-dia")) $("modal-dia").classList.add("oculto"); };
+$("modal-copiar").onclick = async (e) => {
+  const txt = $("modal-tit").textContent.replace("📅 ", "") + "\n\n" + $("modal-txt").textContent;
+  try { await navigator.clipboard.writeText(txt); e.target.textContent = "✅ Copiado"; }
+  catch(err){ e.target.textContent = "⚠️ No se pudo"; }
+  setTimeout(() => e.target.textContent = "📋 Copiar", 1500);
+};
+$("modal-enviar").onclick = async () => {
+  const txt = $("modal-tit").textContent.replace("📅 ", "") + "\n\n" + $("modal-txt").textContent;
+  if (navigator.share) { try { await navigator.share({ text: txt }); } catch(e){} }
+  else { window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank"); }
+};
 $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
 selFecha = diaISO(new Date().toISOString());
-pintarMes(); pintarDetalle();
+pintarMes();
 $("btn-actualizar").onclick = cargar;
 entrar();
 </script>
