@@ -87,7 +87,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v13 · 7 dic 00:30</div>
+    <div class="pie">Gonpalu 2026 · Calendario v14 · 7 dic 00:31</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -108,6 +108,8 @@
   </div>
     <h2>Solicitudes pendientes</h2>
     <div id="pendientes"></div>
+    <h2>Registro de servicios</h2>
+    <div id="registro"></div>
   </div>
   <div id="sec-cli" class="oculto">
     <h2>Clientes</h2>
@@ -121,13 +123,13 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente, el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v13 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v14 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <button class="btn" id="btn-actualizar" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v13 · 7 dic 00:30</div>
+    <div class="pie">Gonpalu 2026 · Calendario v14 · 7 dic 00:31</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -204,7 +206,9 @@ let cliSel = "";
 let datosClientes = null;
 function llenarClientes(){
   const box = $("cli-tarjetas");
-  const nombres = datosClientes || [...new Set(datosServicios.map(x => x.cliente).filter(Boolean))].sort();
+  const base = Object.keys(WEBS_CLIENTES);
+  const extra = (datosClientes || []).concat(datosServicios.map(x => x.cliente));
+  const nombres = [...new Set(base.concat(extra).filter(Boolean))].sort();
   box.innerHTML = "";
   const todos = document.createElement("div");
   todos.className = "card" + (cliSel === "" ? " sel" : "");
@@ -233,6 +237,10 @@ function pintar(lista){
   const gp = $("pendientes"); gp.innerHTML = "";
   pends.forEach(s => gp.appendChild(tarjeta(s, true)));
   if (!pends.length) gp.innerHTML = '<div class="vacio">Nada pendiente 🎉</div>';
+  const reg = lista.slice().sort((a, b) => String(a.dia) < String(b.dia) ? -1 : 1);
+  const gr = $("registro"); gr.innerHTML = "";
+  reg.forEach(s => gr.appendChild(tarjeta(s, false)));
+  if (!reg.length) gr.innerHTML = '<div class="vacio">Todavía no hay servicios.</div>';
   const lf = cliSel ? lista.filter(s => s.cliente === cliSel) : lista;
   const hist = lf.slice().sort((a, b) => String(b.dia) < String(a.dia) ? -1 : 1);
   $("hist-tit").textContent = cliSel ? "Historial de " + cliSel : "Historial";
