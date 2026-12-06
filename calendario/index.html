@@ -80,7 +80,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v7 · 6 dic 22:47</div>
+    <div class="pie">Gonpalu 2026 · Calendario v8 · 7 dic 00:06</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -116,11 +116,11 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: los servicios de cada cliente. Desde ahí aceptas o rechazas los pendientes.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v7 · 6 dic
+      Versión: Gonpalu 2026 · Calendario v8 · 7 dic
     </div>
-    <div class="tarjeta info">🔑 <b>Clave desactivada por ahora</b>: la app entra directo, sin pedir clave.</div>
+    <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v7 · 6 dic 22:47</div>
+    <div class="pie">Gonpalu 2026 · Calendario v8 · 7 dic 00:06</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -137,7 +137,7 @@
 <script src="../config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let clave = localStorage.getItem("gonpalu-portal-clave") || "gon-c7af6a66e3";
+let clave = localStorage.getItem("gonpalu-portal-clave") || "";
 const qp = new URLSearchParams(location.search).get("k");
 if (qp) { clave = qp; localStorage.setItem("gonpalu-portal-clave", clave); }
 function aviso(cls, txt){ const a = $("aviso"); a.className = cls; a.textContent = txt; }
