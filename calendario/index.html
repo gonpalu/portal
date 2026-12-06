@@ -68,6 +68,10 @@
   .opcional{display:flex; gap:10px;} .opcional > div{flex:1;}
   .chk{display:flex; align-items:center; gap:10px; font-size:16px; margin-top:10px; font-weight:400; color:var(--suave);}
   .chk input{width:22px; height:22px; min-height:0; flex:none;}
+  .combo{position:relative;}
+  .combo-lista{position:absolute; top:100%; left:0; right:0; z-index:60; background:var(--tarjeta); border:2px solid var(--borde); border-radius:12px; margin-top:4px; max-height:260px; overflow-y:auto;}
+  .combo-lista div{padding:14px; font-size:17px; border-bottom:1px solid var(--borde); cursor:pointer;}
+  .combo-lista div:last-child{border-bottom:none;}
   textarea{width:100%; min-width:0; max-width:100%; box-sizing:border-box; -webkit-appearance:none; appearance:none; font-size:17px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); font-family:inherit;}
   label{display:block; margin-top:14px; font-weight:700; font-size:17px;}
   .modal-fondo{position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:200; display:flex; align-items:center; justify-content:center; padding:20px;}
@@ -92,7 +96,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v19 · 7 dic 00:47</div>
+    <div class="pie">Gonpalu 2026 · Calendario v20 · 7 dic 00:51</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -126,8 +130,10 @@
   <div id="sec-apu" class="oculto">
     <h2>Apuntar servicio</h2>
     <label for="a-servicio">Servicio *</label>
-    <input list="a-lista-servicios" id="a-servicio" placeholder="Escribe o elige el servicio…" autocomplete="off">
-    <datalist id="a-lista-servicios"></datalist>
+    <div class="combo">
+      <input id="a-servicio" placeholder="Escribe o elige el servicio…" autocomplete="off">
+      <div id="a-lista-servicios" class="combo-lista oculto"></div>
+    </div>
     <label class="chk"><input type="checkbox" id="a-guardar-serv"> Guardar este servicio en mi lista</label>
     <label for="a-dia">Día y hora *</label>
     <input type="datetime-local" id="a-dia">
@@ -147,13 +153,13 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente, el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v19 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v20 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <button class="btn" id="btn-actualizar" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v19 · 7 dic 00:47</div>
+    <div class="pie">Gonpalu 2026 · Calendario v20 · 7 dic 00:51</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -227,10 +233,18 @@ const A_SERVICIOS_BASE = [];
 const A_LS_SERV = "gonpalu-servicios-app";
 function aServiciosExtra(){ try { return JSON.parse(localStorage.getItem(A_LS_SERV)) || []; } catch(e){ return []; } }
 function aPintarServicios(){
-  const dl = $("a-lista-servicios"); dl.innerHTML = "";
-  [...new Set(A_SERVICIOS_BASE.concat(aServiciosExtra()))].forEach(v => { const o = document.createElement("option"); o.value = v; dl.appendChild(o); });
+  const lista = $("a-lista-servicios"); lista.innerHTML = "";
+  const q = $("a-servicio").value.trim().toLowerCase();
+  [...new Set(A_SERVICIOS_BASE.concat(aServiciosExtra()))].filter(v => !q || v.toLowerCase().indexOf(q) !== -1).forEach(v => {
+    const d = document.createElement("div"); d.textContent = v;
+    d.onclick = () => { $("a-servicio").value = v; lista.classList.add("oculto"); };
+    lista.appendChild(d);
+  });
+  lista.classList.toggle("oculto", lista.children.length === 0);
 }
-aPintarServicios();
+$("a-servicio").addEventListener("focus", aPintarServicios);
+$("a-servicio").addEventListener("input", aPintarServicios);
+document.addEventListener("click", (e) => { if (!e.target.closest(".combo")) $("a-lista-servicios").classList.add("oculto"); });
 { const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset()); $("a-dia").value = ahora.toISOString().slice(0,16); }
 $("a-enviar").onclick = async () => {
   const servicio = $("a-servicio").value.trim();
@@ -247,7 +261,7 @@ $("a-enviar").onclick = async () => {
     const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify(datos) });
     const j = await r.json();
     if (j.ok) {
-      aviso("ok", "✅ Servicio apuntado.");
+      aviso("ok", "✅ Servicio apuntado" + ($("a-guardar-serv").checked ? " y guardado en tu lista" : "") + ".");
       if ($("a-guardar-serv").checked && servicio && !aServiciosExtra().includes(servicio)) {
         const ex = aServiciosExtra(); ex.push(servicio); localStorage.setItem(A_LS_SERV, JSON.stringify(ex)); aPintarServicios();
       }
