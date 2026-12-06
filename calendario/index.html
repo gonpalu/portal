@@ -87,7 +87,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v15 · 7 dic 00:32</div>
+    <div class="pie">Gonpalu 2026 · Calendario v16 · 7 dic 00:34</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -123,13 +123,13 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente, el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v15 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v16 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <button class="btn" id="btn-actualizar" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v15 · 7 dic 00:32</div>
+    <div class="pie">Gonpalu 2026 · Calendario v16 · 7 dic 00:34</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -308,7 +308,8 @@ function textoDia(fecha, lista){
   let txt = "Servicios del " + tit + ":\n\n";
   if (!lista.length) return txt + "Sin servicios este día.";
   lista.forEach((sv, i) => {
-    txt += (i+1) + ". " + sv.cliente + " — " + sv.origen + (sv.destino && sv.destino !== "—" ? " → " + sv.destino : "") + "\n";
+    const h0 = horaDe(sv.dia);
+    txt += (i+1) + ". " + (h0 ? h0 + " · " : "") + sv.cliente + " — " + sv.origen + (sv.destino && sv.destino !== "—" ? " → " + sv.destino : "") + "\n";
     let det = [];
     if (sv.cantidad) det.push(sv.cantidad + " palets");
     if (sv.peso) det.push(sv.peso + " kg");
