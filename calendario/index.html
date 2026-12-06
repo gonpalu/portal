@@ -87,7 +87,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v14 · 7 dic 00:31</div>
+    <div class="pie">Gonpalu 2026 · Calendario v15 · 7 dic 00:32</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -123,13 +123,13 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente, el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v14 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v15 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <button class="btn" id="btn-actualizar" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v14 · 7 dic 00:31</div>
+    <div class="pie">Gonpalu 2026 · Calendario v15 · 7 dic 00:32</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -233,11 +233,11 @@ function llenarClientes(){
 function pintar(lista){
   datosServicios = lista; pintarMes(); llenarClientes();
   $("aviso").style.display = "none"; $("aviso").className = "";
-  const pends = lista.filter(s => s.estado === "pendiente");
+  const pends = porHora(lista.filter(s => s.estado === "pendiente"));
   const gp = $("pendientes"); gp.innerHTML = "";
   pends.forEach(s => gp.appendChild(tarjeta(s, true)));
   if (!pends.length) gp.innerHTML = '<div class="vacio">Nada pendiente 🎉</div>';
-  const reg = lista.slice().sort((a, b) => String(a.dia) < String(b.dia) ? -1 : 1);
+  const reg = porHora(lista);
   const gr = $("registro"); gr.innerHTML = "";
   reg.forEach(s => gr.appendChild(tarjeta(s, false)));
   if (!reg.length) gr.innerHTML = '<div class="vacio">Todavía no hay servicios.</div>';
@@ -271,6 +271,8 @@ let mesVisto = new Date(); mesVisto.setDate(1);
 let datosServicios = [];
 let selFecha = null;
 function diaISO(d){ if (!d) return ""; const s = String(d); const m = s.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; const f = new Date(s); if (isNaN(f)) return ""; return f.getFullYear() + "-" + String(f.getMonth()+1).padStart(2,"0") + "-" + String(f.getDate()).padStart(2,"0"); }
+function horaDe(d){ const m = String(d).match(/(\d{1,2}):(\d{2})/); return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
+function porHora(lista){ return lista.slice().sort((a, b) => String(a.dia) < String(b.dia) ? -1 : 1); }
 function pintarMes(){
   const y = mesVisto.getFullYear(), m = mesVisto.getMonth();
   const tit = mesVisto.toLocaleDateString("es-ES", { month:"long", year:"numeric" });
@@ -288,11 +290,12 @@ function pintarMes(){
     const c = document.createElement("div"); c.className = "mdia" + (fecha === hoy ? " hoy" : "") + (fecha === selFecha ? " sel" : "");
     c.innerHTML = '<div class="mnum">' + d + '</div>';
     c.onclick = () => { selFecha = fecha; pintarMes(); abrirDia(fecha); };
-    const lista = porDia[fecha] || [];
+    const lista = porHora(porDia[fecha] || []);
     lista.slice(0,2).forEach(s => {
       const ch = document.createElement("div");
       ch.className = "mchip " + (s.estado === "aceptado" ? "m-acep" : s.estado === "rechazado" ? "m-rech" : "m-pend");
-      ch.textContent = s.origen;
+      const h = horaDe(s.dia);
+      ch.textContent = (h ? h + " " : "") + s.origen;
       c.appendChild(ch);
     });
     if (lista.length > 2){ const mas = document.createElement("div"); mas.className = "mchip mmas"; mas.textContent = "+" + (lista.length - 2); c.appendChild(mas); }
@@ -318,7 +321,7 @@ function textoDia(fecha, lista){
   return txt;
 }
 function abrirDia(fecha){
-  const lista = datosServicios.filter(s => diaISO(s.dia) === fecha);
+  const lista = porHora(datosServicios.filter(s => diaISO(s.dia) === fecha));
   const txt = textoDia(fecha, lista);
   const tit = txt.split("\n")[0];
   $("modal-tit").textContent = "📅 " + tit;
