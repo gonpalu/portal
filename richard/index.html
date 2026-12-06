@@ -13,8 +13,9 @@
   header .htxt div{font-size:17px; font-weight:600; line-height:1.45;}
   main{max-width:520px; margin:0 auto; padding:16px;}
   label{display:block; font-weight:600; margin:14px 0 6px; color:#d7dde3;}
-  input,textarea,select{width:100%; font-size:20px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); color-scheme:dark; font-family:inherit;}
-  input,select{height:56px;}
+  input,textarea,select{width:100%; min-width:0; max-width:100%; box-sizing:border-box; -webkit-appearance:none; appearance:none; font-size:17px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); color-scheme:dark; font-family:inherit;}
+  input,select{height:56px; min-height:56px;}
+  input[type="date"], input[type="datetime-local"], input[type="time"]{font-size:16px; width:100%; max-width:100%; display:block;}
   textarea{height:auto;}
   select{appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--texto) 50%),linear-gradient(135deg,var(--texto) 50%,transparent 50%); background-position:calc(100% - 21px) 50%,calc(100% - 14px) 50%; background-size:7px 7px; background-repeat:no-repeat;}
   .opcional{display:flex; gap:10px;}
@@ -101,7 +102,7 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v9 · 6 dic 22:48</div>
+  <div class="pie">Gonpalu 2026 · v10 · 7 dic 00:10</div>
 </main>
 <script src="../config.js"></script>
 <script>
