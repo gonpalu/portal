@@ -11,66 +11,124 @@
   header{background:#1a3a5c; color:#fff; padding:12px 16px; font-size:21px; font-weight:700; text-align:center;}
   main{max-width:520px; margin:0 auto; padding:16px;}
   label{display:block; font-weight:600; margin:14px 0 6px; color:#d7dde3;}
-  input,textarea{width:100%; font-size:20px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); color-scheme:dark; font-family:inherit;}
-  .tipo{display:flex; gap:10px;}
-  .tipo button{flex:1; padding:14px; font-size:19px; font-weight:700; border-radius:14px; border:2px solid var(--borde); background:var(--campo); color:var(--texto); cursor:pointer;}
-  .tipo button.sel{background:var(--teal); color:#e6f4f2; border-color:var(--teal);}
+  input,textarea,select{width:100%; font-size:20px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); color-scheme:dark; font-family:inherit;}
+  select{appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--texto) 50%),linear-gradient(135deg,var(--texto) 50%,transparent 50%); background-position:calc(100% - 21px) 50%,calc(100% - 14px) 50%; background-size:7px 7px; background-repeat:no-repeat;}
+  .opcional{display:flex; gap:10px;}
+  .opcional > div{flex:1;}
   .btn{width:100%; margin-top:22px; padding:17px; font-size:21px; font-weight:700; border:none; border-radius:16px; background:var(--teal); color:#e6f4f2; cursor:pointer;}
   .btn:disabled{opacity:.5;}
   #estado{margin-top:16px; padding:14px; border-radius:14px; display:none; font-size:18px; line-height:1.4;}
   #estado.ok{display:block; background:#12351f; border:2px solid #35b36b; color:#b8f0cf;}
   #estado.error{display:block; background:#3d1d1d; border:2px solid #c05555; color:#f3b8b8;}
+  .reg{margin-top:34px;}
+  .reg h2{font-size:20px; margin:22px 0 10px;}
+  .tarjeta{background:var(--tarjeta); border:2px solid var(--borde); border-radius:14px; padding:13px 15px; margin-bottom:10px;}
+  .tarjeta .serv{font-weight:700; font-size:19px;}
+  .tarjeta .fecha{color:var(--turq); font-weight:700; margin-top:2px;}
+  .tarjeta .det{opacity:.85; font-size:16px; margin-top:4px; line-height:1.4;}
+  .pill{display:inline-block; font-size:14px; font-weight:700; padding:2px 10px; border-radius:999px; margin-left:8px; vertical-align:middle;}
+  .pill-pend{background:#4a3d12; color:#f2d374;}
+  .pill-acep{background:#12351f; color:#6fdc9c;}
+  .pill-rech{background:#3d1d1d; color:#e08d8d;}
+  .tarjeta.pasada{opacity:.55;}
+  .vacio{opacity:.6; text-align:center; padding:10px 0;}
   .pie{margin:28px 0 40px; text-align:center; opacity:.6; font-size:14px;}
 </style>
 </head>
 <body>
 <header>🚛 Gonpalu · Apuntar servicio</header>
 <main>
-  <label for="dia">Día del servicio *</label>
+  <label for="servicio">Servicio *</label>
+  <select id="servicio">
+    <option value="">Elige el servicio…</option>
+    <option value="Pellets para Tienda">Pellets para Tienda</option>
+    <option value="Mercancía para Taracena">Mercancía para Taracena</option>
+    <option value="Mercancía para Tienda">Mercancía para Tienda</option>
+    <option value="Entrega Pesado">Entrega Pesado</option>
+    <option value="Entrega Ligero">Entrega Ligero</option>
+    <option value="Otro">Otro (especificar en notas)</option>
+  </select>
+  <label for="dia">Día *</label>
   <input type="date" id="dia">
-  <label for="origen">Origen *</label>
-  <input type="text" id="origen" list="lugares" placeholder="Ej.: Leroy Merlin Guadalajara">
-  <datalist id="lugares">
-    <option value="Leroy Merlin, Guadalajara"></option>
-    <option value="Taracena (Guadalajara)"></option>
-  </datalist>
-  <label for="destino">Destino *</label>
-  <input type="text" id="destino" list="lugares" placeholder="Ej.: Taracena">
-  <label for="cantidad">Cantidad</label>
-  <input type="number" id="cantidad" inputmode="numeric" min="0" placeholder="Ej.: 6">
-  <label>Son</label>
-  <div class="tipo">
-    <button type="button" id="t-palets" class="sel">Palets</button>
-    <button type="button" id="t-bultos">Bultos</button>
-  </div>
-  <label for="peso">Peso (kg)</label>
-  <input type="number" id="peso" inputmode="decimal" min="0" placeholder="Opcional">
   <label for="notas">Notas</label>
-  <textarea id="notas" rows="2" placeholder="Opcional"></textarea>
+  <textarea id="notas" rows="3" placeholder="Si es Otro, especifícalo aquí"></textarea>
+  <label>Cantidad y peso (opcional)</label>
+  <div class="opcional">
+    <div><input type="number" id="cantidad" inputmode="numeric" min="0" placeholder="Cantidad"></div>
+    <div><input type="number" id="peso" inputmode="decimal" min="0" placeholder="Peso (kg)"></div>
+  </div>
   <button class="btn" id="enviar">📨 Apuntar servicio</button>
   <div id="estado"></div>
-  <div class="pie">Gonpalu 2026 · v1 · 6 dic 19:21</div>
+  <div class="reg">
+    <h2>📋 Mis servicios</h2>
+    <button class="btn" id="recargar" style="margin-top:0; padding:12px; font-size:18px;">🔄 Actualizar registro</button>
+    <div id="reg-pend"></div>
+    <h2>Historial</h2>
+    <div id="reg-pasados"></div>
+  </div>
+  <div class="pie">Gonpalu 2026 · v2 · 6 dic 22:10</div>
 </main>
 <script src="../config.js"></script>
 <script>
 const CLAVE = "rich-25a12ccd";
-let tipo = "Palets";
 const $ = id => document.getElementById(id);
-$("t-palets").onclick = () => { tipo = "Palets"; $("t-palets").classList.add("sel"); $("t-bultos").classList.remove("sel"); };
-$("t-bultos").onclick = () => { tipo = "Bultos"; $("t-bultos").classList.add("sel"); $("t-palets").classList.remove("sel"); };
 $("dia").value = new Date().toISOString().slice(0,10);
 function aviso(cls, txt){ const e = $("estado"); e.className = cls; e.textContent = txt; }
+function fmtDia(d){ try { let f = new Date(d); if (isNaN(f)) f = new Date(d + "T12:00:00"); if (isNaN(f)) return d; return f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" }); } catch(e){ return d; } }
+function tarjeta(sv, pasada){
+  const div = document.createElement("div");
+  div.className = "tarjeta" + (pasada ? " pasada" : "");
+  const pill = sv.estado === "pendiente" ? '<span class="pill pill-pend">Pendiente</span>' :
+               sv.estado === "aceptado" ? '<span class="pill pill-acep">Aceptado</span>' :
+               '<span class="pill pill-rech">Rechazado</span>';
+  let det = "";
+  if (sv.cantidad) det += sv.cantidad + (sv.tipo ? " " + sv.tipo : "") + " · ";
+  if (sv.peso) det += sv.peso + " kg · ";
+  if (sv.notas) det += sv.notas + " · ";
+  det = det.replace(/ · $/, "");
+  div.innerHTML = '<div class="serv">' + sv.origen + pill + '</div>' +
+    '<div class="fecha">' + fmtDia(sv.dia) + '</div>' +
+    (det ? '<div class="det">' + det + '</div>' : '');
+  return div;
+}
+async function cargarRegistro(){
+  const pend = $("reg-pend"), pas = $("reg-pasados");
+  pend.innerHTML = '<div class="vacio">⏳ Cargando…</div>'; pas.innerHTML = "";
+  try {
+    const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(CLAVE) + "&lista=1");
+    const j = await r.json();
+    if (!j.ok || !j.servicios) throw new Error(j.error || "sin lista");
+    const pends = j.servicios.filter(x => x.estado === "pendiente");
+    const pasados = j.servicios.filter(x => x.estado !== "pendiente");
+    pend.innerHTML = pends.length ? "" : '<div class="vacio">Nada pendiente 🎉</div>';
+    pends.forEach(x => pend.appendChild(tarjeta(x, false)));
+    pas.innerHTML = pasados.length ? "" : '<div class="vacio">Sin historial todavía.</div>';
+    pasados.forEach(x => pas.appendChild(tarjeta(x, true)));
+  } catch(e) {
+    pend.innerHTML = '<div class="vacio">El registro estará disponible en cuanto Gonzalo actualice el sistema.</div>';
+    pas.innerHTML = "";
+  }
+}
+$("recargar").onclick = cargarRegistro;
+cargarRegistro();
 $("enviar").onclick = async () => {
-  const datos = { k: CLAVE, dia: $("dia").value, origen: $("origen").value.trim(), destino: $("destino").value.trim(),
-    cantidad: $("cantidad").value, tipo, peso: $("peso").value, notas: $("notas").value.trim() };
-  if (!datos.dia || !datos.origen || !datos.destino) { aviso("error", "⚠️ Faltan el día, el origen o el destino."); return; }
-  if (typeof PORTAL_SCRIPT_URL === "undefined" || PORTAL_SCRIPT_URL.startsWith("PENDIENTE")) { aviso("error", "⚠️ La web aún no está conectada. Avisa a Gonzalo."); return; }
+  const servicio = $("servicio").value;
+  const notas = $("notas").value.trim();
+  const datos = { k: CLAVE, dia: $("dia").value,
+    origen: servicio, destino: "—",
+    cantidad: $("cantidad").value, tipo: "", peso: $("peso").value,
+    notas: notas };
+  if (!servicio) { aviso("error", "⚠️ Elige el servicio."); return; }
+  if (servicio === "Otro" && !notas) { aviso("error", "⚠️ Escribe en notas qué es el servicio."); return; }
+  if (!datos.dia) { aviso("error", "⚠️ Falta el día del servicio."); return; }
+  if (typeof PORTAL_SCRIPT_URL === "undefined") { aviso("error", "⚠️ La web aún no está conectada. Avisa a Gonzalo."); return; }
   $("enviar").disabled = true; aviso("", ""); $("estado").style.display = "none";
   try {
     const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify(datos) });
     const j = await r.json();
     if (j.ok) { aviso("ok", "✅ Servicio apuntado. Gonzalo lo verá en su calendario.");
-      ["origen","destino","cantidad","peso","notas"].forEach(id => $(id).value = ""); }
+      $("servicio").value = ""; $("notas").value = ""; $("cantidad").value = ""; $("peso").value = "";
+      cargarRegistro(); }
     else aviso("error", "⚠️ No se pudo apuntar: " + (j.error || "error") + ". Avisa a Gonzalo.");
   } catch(e) { aviso("error", "⚠️ Sin conexión. Inténtalo de nuevo en un momento."); }
   $("enviar").disabled = false;
