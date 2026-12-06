@@ -58,6 +58,11 @@
   #detalle .tarjeta .cli{font-size:22px;}
   #detalle .tarjeta .det{font-size:18px;}
   #detalle .vacio{text-align:center; opacity:.6; padding:12px;}
+  .tabs{display:flex; gap:8px; margin-top:14px;}
+  .tab{flex:1; padding:12px 4px; font-size:16px; font-weight:700; border-radius:12px; border:2px solid var(--borde); background:var(--campo); color:var(--texto); cursor:pointer;}
+  .tab.activa{background:var(--turq); color:#10201d; border-color:var(--turq);}
+  select{width:100%; font-size:20px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); font-family:inherit; margin-bottom:6px;}
+  .info{line-height:1.55; font-size:17px;}
   .oculto{display:none !important;}
 </style>
 </head>
@@ -68,11 +73,17 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v4 · 6 dic 22:26</div>
+    <div class="pie">Gonpalu 2026 · Calendario v5 · 6 dic 22:38</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
     <div id="aviso"></div>
+    <div class="tabs">
+      <button class="tab activa" id="tab-cal" type="button">📅 Calendario</button>
+      <button class="tab" id="tab-cli" type="button">👥 Clientes</button>
+      <button class="tab" id="tab-aj" type="button">⚙️ Ajustes</button>
+    </div>
+    <div id="sec-cal">
     <div class="mes">
     <div class="mes-nav">
       <button id="mes-ant" type="button">◀</button>
@@ -82,19 +93,34 @@
     <div id="mes-grid"></div>
     <div id="detalle"></div>
   </div>
+  </div>
+  <div id="sec-cli" class="oculto">
+    <h2>Cliente</h2>
+    <select id="fcli"><option value="">Todos los clientes</option></select>
     <h2>Pendientes</h2>
     <div id="pendientes"></div>
     <h2>Aceptados</h2>
     <div id="aceptados"></div>
     <h2>Rechazados</h2>
     <div id="rechazados"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v4 · 6 dic 22:26</div>
+  </div>
+  <div id="sec-aj" class="oculto">
+    <h2>Información de la app</h2>
+    <div class="tarjeta info">
+      📅 <b>Calendario</b>: el mes con los servicios apuntados. Toca un día para ver sus servicios en grande.<br><br>
+      👥 <b>Clientes</b>: los servicios de cada cliente. Desde ahí aceptas o rechazas los pendientes.<br><br>
+      ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
+      Versión: Gonpalu 2026 · Calendario v5 · 6 dic
+    </div>
+    <div class="tarjeta info">🔑 <b>Clave desactivada por ahora</b>: la app entra directo, sin pedir clave.</div>
+  </div>
+    <div class="pie">Gonpalu 2026 · Calendario v5 · 6 dic 22:38</div>
   </div>
 </main>
 <script src="../config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let clave = localStorage.getItem("gonpalu-portal-clave") || "";
+let clave = localStorage.getItem("gonpalu-portal-clave") || "gon-c7af6a66e3";
 const qp = new URLSearchParams(location.search).get("k");
 if (qp) { clave = qp; localStorage.setItem("gonpalu-portal-clave", clave); }
 function aviso(cls, txt){ const a = $("aviso"); a.className = cls; a.textContent = txt; }
@@ -131,13 +157,31 @@ async function cargar(){
     pintar(j.servicios || []);
   } catch(e) { aviso("error", "⚠️ Sin conexión. Toca Actualizar registro para reintentar."); }
 }
+function pestana(cual){
+  ["cal", "cli", "aj"].forEach(t => {
+    $("sec-" + t).classList.toggle("oculto", t !== cual);
+    $("tab-" + t).classList.toggle("activa", t === cual);
+  });
+}
+$("tab-cal").onclick = () => pestana("cal");
+$("tab-cli").onclick = () => pestana("cli");
+$("tab-aj").onclick = () => pestana("aj");
+function llenarClientes(){
+  const sel = $("fcli");
+  const antes = sel.value;
+  const nombres = [...new Set(datosServicios.map(x => x.cliente).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">Todos los clientes</option>' + nombres.map(n => '<option value="' + n + '"' + (n === antes ? ' selected' : '') + '>' + n + '</option>').join('');
+}
+$("fcli").onchange = () => pintar(datosServicios);
 function pintar(lista){
-  datosServicios = lista; pintarMes(); pintarDetalle();
+  datosServicios = lista; pintarMes(); pintarDetalle(); llenarClientes();
   $("aviso").style.display = "none"; $("aviso").className = "";
+  const f = $("fcli").value;
+  const lf = f ? lista.filter(s => s.cliente === f) : lista;
   const grupos = { pendiente: $("pendientes"), aceptado: $("aceptados"), rechazado: $("rechazados") };
   Object.values(grupos).forEach(g => g.innerHTML = "");
   let n = { pendiente: 0, aceptado: 0, rechazado: 0 };
-  lista.forEach(s => { const g = grupos[s.estado] || grupos.pendiente; g.appendChild(tarjeta(s, s.estado === "pendiente")); n[s.estado] = (n[s.estado] || 0) + 1; });
+  lf.forEach(s => { const g = grupos[s.estado] || grupos.pendiente; g.appendChild(tarjeta(s, s.estado === "pendiente")); n[s.estado] = (n[s.estado] || 0) + 1; });
   if (!n.pendiente) grupos.pendiente.innerHTML = '<div class="vacio">Nada pendiente 🎉</div>';
   if (!n.aceptado) grupos.aceptado.innerHTML = '<div class="vacio">Todavía no hay nada aceptado.</div>';
   if (!n.rechazado) grupos.rechazado.innerHTML = '<div class="vacio">Nada rechazado.</div>';
