@@ -50,6 +50,14 @@
   .m-acep{background:#12351f; color:#6fdc9c;}
   .m-rech{background:#3d1d1d; color:#e08d8d;}
   .mmas{background:#2c3640; color:var(--texto); text-align:center;}
+  .mdia.sel{border-color:var(--turq); background:#233038;}
+  #detalle{margin-top:14px;}
+  #detalle h2{margin-bottom:8px;}
+  #detalle .tarjeta{font-size:21px; padding:16px;}
+  #detalle .tarjeta .dia{font-size:19px;}
+  #detalle .tarjeta .cli{font-size:22px;}
+  #detalle .tarjeta .det{font-size:18px;}
+  #detalle .vacio{text-align:center; opacity:.6; padding:12px;}
   .oculto{display:none !important;}
 </style>
 </head>
@@ -60,7 +68,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v3 · 6 dic 22:10</div>
+    <div class="pie">Gonpalu 2026 · Calendario v4 · 6 dic 22:26</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -72,6 +80,7 @@
       <button id="mes-sig" type="button">▶</button>
     </div>
     <div id="mes-grid"></div>
+    <div id="detalle"></div>
   </div>
     <h2>Pendientes</h2>
     <div id="pendientes"></div>
@@ -79,7 +88,7 @@
     <div id="aceptados"></div>
     <h2>Rechazados</h2>
     <div id="rechazados"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v3 · 6 dic 22:10</div>
+    <div class="pie">Gonpalu 2026 · Calendario v4 · 6 dic 22:26</div>
   </div>
 </main>
 <script src="../config.js"></script>
@@ -89,7 +98,7 @@ let clave = localStorage.getItem("gonpalu-portal-clave") || "";
 const qp = new URLSearchParams(location.search).get("k");
 if (qp) { clave = qp; localStorage.setItem("gonpalu-portal-clave", clave); }
 function aviso(cls, txt){ const a = $("aviso"); a.className = cls; a.textContent = txt; }
-function fmtDia(d){ try { let f = new Date(d); if (isNaN(f)) f = new Date(d + "T12:00:00"); if (isNaN(f)) return d; return f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" }); } catch(e){ return d; } }
+function fmtDia(d){ try { let f = new Date(String(d).replace(" ", "T")); if (isNaN(f)) f = new Date(d + "T12:00:00"); if (isNaN(f)) return d; let t = f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" }); if (/\d{1,2}:\d{2}/.test(String(d))) t += " · " + String(f.getHours()).padStart(2,"0") + ":" + String(f.getMinutes()).padStart(2,"0"); return t; } catch(e){ return d; } }
 function tarjeta(s, conBotones){
   const div = document.createElement("div"); div.className = "tarjeta";
   const pill = s.estado === "pendiente" ? '<span class="estado-pill pill-pend">Pendiente</span>' :
@@ -123,7 +132,7 @@ async function cargar(){
   } catch(e) { aviso("error", "⚠️ Sin conexión. Toca Actualizar registro para reintentar."); }
 }
 function pintar(lista){
-  datosServicios = lista; pintarMes();
+  datosServicios = lista; pintarMes(); pintarDetalle();
   $("aviso").style.display = "none"; $("aviso").className = "";
   const grupos = { pendiente: $("pendientes"), aceptado: $("aceptados"), rechazado: $("rechazados") };
   Object.values(grupos).forEach(g => g.innerHTML = "");
@@ -154,6 +163,7 @@ $("btn-clave").onclick = () => { clave = $("clave").value.trim(); localStorage.s
 
 let mesVisto = new Date(); mesVisto.setDate(1);
 let datosServicios = [];
+let selFecha = null;
 function diaISO(d){ if (!d) return ""; const s = String(d); const m = s.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; const f = new Date(s); if (isNaN(f)) return ""; return f.getFullYear() + "-" + String(f.getMonth()+1).padStart(2,"0") + "-" + String(f.getDate()).padStart(2,"0"); }
 function pintarMes(){
   const y = mesVisto.getFullYear(), m = mesVisto.getMonth();
@@ -169,8 +179,9 @@ function pintarMes(){
   const hoy = diaISO(new Date().toISOString());
   for (let d = 1; d <= diasEnMes; d++){
     const fecha = y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
-    const c = document.createElement("div"); c.className = "mdia" + (fecha === hoy ? " hoy" : "");
+    const c = document.createElement("div"); c.className = "mdia" + (fecha === hoy ? " hoy" : "") + (fecha === selFecha ? " sel" : "");
     c.innerHTML = '<div class="mnum">' + d + '</div>';
+    c.onclick = () => { selFecha = fecha; pintarMes(); pintarDetalle(); };
     const lista = porDia[fecha] || [];
     lista.slice(0,2).forEach(s => {
       const ch = document.createElement("div");
@@ -182,9 +193,20 @@ function pintarMes(){
     grid.appendChild(c);
   }
 }
+function pintarDetalle(){
+  const box = $("detalle");
+  if (!selFecha){ box.innerHTML = ""; return; }
+  const lista = datosServicios.filter(s => diaISO(s.dia) === selFecha);
+  let f = new Date(selFecha + "T12:00:00");
+  const tit = f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" });
+  box.innerHTML = '<h2>' + tit.charAt(0).toUpperCase() + tit.slice(1) + '</h2>';
+  if (!lista.length){ box.innerHTML += '<div class="vacio">Sin servicios este día.</div>'; return; }
+  lista.forEach(sv => { const t = tarjeta(sv); box.appendChild(t); });
+}
 $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
-pintarMes();
+selFecha = diaISO(new Date().toISOString());
+pintarMes(); pintarDetalle();
 $("btn-actualizar").onclick = cargar;
 entrar();
 </script>
