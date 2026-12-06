@@ -50,6 +50,7 @@
   .mdia.fuera{background:transparent; border:none;}
   .mdia.hoy{border-color:var(--turq);}
   .mnum{font-size:13px; opacity:.8; text-align:right; padding-right:2px;}
+  .mchip.m-ocup{background:#3a3f46; color:#c9ced4;}
   .mchip{font-size:10px; font-weight:700; border-radius:5px; padding:1px 3px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .m-pend{background:#4a3d12; color:#f2d374;}
   .m-acep{background:#12351f; color:#6fdc9c;}
@@ -98,7 +99,7 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v3 · 7 dic 00:34</div>
+  <div class="pie">Gonpalu 2026 · v4 · 7 dic 00:36</div>
 </main>
 <script src="../config.js"></script>
 <script>
@@ -138,7 +139,7 @@ async function cargarRegistro(){
     const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(CLAVE) + "&lista=1");
     const j = await r.json();
     if (!j.ok || !j.servicios) throw new Error(j.error || "sin lista");
-    datosServicios = j.servicios; pintarMes();
+    datosServicios = j.servicios; datosOcupados = j.ocupados || []; pintarMes();
     const pends = j.servicios.filter(x => x.estado === "pendiente");
     const pasados = j.servicios.filter(x => x.estado !== "pendiente");
     pend.innerHTML = pends.length ? "" : '<div class="vacio">Nada pendiente 🎉</div>';
@@ -154,12 +155,16 @@ async function cargarRegistro(){
 let mesVisto = new Date(); mesVisto.setDate(1);
 let datosServicios = [];
 function diaISO(d){ if (!d) return ""; const s = String(d); const m = s.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; const f = new Date(s); if (isNaN(f)) return ""; return f.getFullYear() + "-" + String(f.getMonth()+1).padStart(2,"0") + "-" + String(f.getDate()).padStart(2,"0"); }
+let datosOcupados = [];
+function horaDe(d){ const m = String(d).match(/(\d{1,2}):(\d{2})/); return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
 function pintarMes(){
   const y = mesVisto.getFullYear(), m = mesVisto.getMonth();
   const tit = mesVisto.toLocaleDateString("es-ES", { month:"long", year:"numeric" });
   $("mes-titulo").textContent = tit.charAt(0).toUpperCase() + tit.slice(1);
   const porDia = {};
   datosServicios.forEach(s => { const d = diaISO(s.dia); if (!d) return; (porDia[d] = porDia[d] || []).push(s); });
+  const porDiaOcup = {};
+  datosOcupados.forEach(o => { const d = diaISO(o.dia); if (!d) return; (porDiaOcup[d] = porDiaOcup[d] || []).push(o); });
   const grid = $("mes-grid"); grid.innerHTML = "";
   ["L","M","X","J","V","S","D"].forEach(d => { const h = document.createElement("div"); h.className = "mwd"; h.textContent = d; grid.appendChild(h); });
   const offset = (new Date(y, m, 1).getDay() + 6) % 7;
@@ -177,7 +182,16 @@ function pintarMes(){
       ch.textContent = s.origen;
       c.appendChild(ch);
     });
-    if (lista.length > 2){ const mas = document.createElement("div"); mas.className = "mchip mmas"; mas.textContent = "+" + (lista.length - 2); c.appendChild(mas); }
+    const ocup = porDiaOcup[fecha] || [];
+    ocup.slice(0, Math.max(0, 2 - lista.length)).forEach(o => {
+      const ch = document.createElement("div");
+      ch.className = "mchip m-ocup";
+      const h = horaDe(o.dia);
+      ch.textContent = (h ? h + " " : "") + "Ocupado";
+      c.appendChild(ch);
+    });
+    const total = lista.length + ocup.length;
+    if (total > 2){ const mas = document.createElement("div"); mas.className = "mchip mmas"; mas.textContent = "+" + (total - 2); c.appendChild(mas); }
     grid.appendChild(c);
   }
 }
