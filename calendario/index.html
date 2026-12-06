@@ -34,6 +34,22 @@
   #aviso.info{display:block; background:#1a3a5c; border:2px solid #3d7ab3; color:#cfe4f5;}
   .pie{margin:28px 0 40px; text-align:center; opacity:.6; font-size:14px;}
   .vacio{color:var(--suave); text-align:center; padding:18px 0;}
+
+  .mes{margin-top:26px;}
+  .mes-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;}
+  .mes-nav button{background:var(--campo); color:var(--texto); border:2px solid var(--borde); border-radius:12px; font-size:20px; padding:8px 16px; cursor:pointer;}
+  .mes-nav b{font-size:19px; text-transform:capitalize;}
+  #mes-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
+  .mwd{text-align:center; font-size:13px; opacity:.6; font-weight:700; padding:2px 0;}
+  .mdia{background:var(--tarjeta); border:1px solid var(--borde); border-radius:8px; min-height:56px; padding:3px; overflow:hidden;}
+  .mdia.fuera{background:transparent; border:none;}
+  .mdia.hoy{border-color:var(--turq);}
+  .mnum{font-size:13px; opacity:.8; text-align:right; padding-right:2px;}
+  .mchip{font-size:10px; font-weight:700; border-radius:5px; padding:1px 3px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .m-pend{background:#4a3d12; color:#f2d374;}
+  .m-acep{background:#12351f; color:#6fdc9c;}
+  .m-rech{background:#3d1d1d; color:#e08d8d;}
+  .mmas{background:#2c3640; color:var(--texto); text-align:center;}
   .oculto{display:none !important;}
 </style>
 </head>
@@ -44,18 +60,26 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v2 · 6 dic 20:48</div>
+    <div class="pie">Gonpalu 2026 · Calendario v3 · 6 dic 22:10</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
     <div id="aviso"></div>
+    <div class="mes">
+    <div class="mes-nav">
+      <button id="mes-ant" type="button">◀</button>
+      <b id="mes-titulo"></b>
+      <button id="mes-sig" type="button">▶</button>
+    </div>
+    <div id="mes-grid"></div>
+  </div>
     <h2>Pendientes</h2>
     <div id="pendientes"></div>
     <h2>Aceptados</h2>
     <div id="aceptados"></div>
     <h2>Rechazados</h2>
     <div id="rechazados"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v2 · 6 dic 20:48</div>
+    <div class="pie">Gonpalu 2026 · Calendario v3 · 6 dic 22:10</div>
   </div>
 </main>
 <script src="../config.js"></script>
@@ -73,7 +97,7 @@ function tarjeta(s, conBotones){
                '<span class="estado-pill pill-rech">Rechazado</span>';
   div.innerHTML = '<div class="cli">' + s.cliente + pill + '</div>' +
     '<div class="dia">' + fmtDia(s.dia) + '</div>' +
-    '<div class="det">' + s.origen + ' → ' + s.destino + '<br>' +
+    '<div class="det">' + s.origen + (s.destino && s.destino !== '—' ? ' → ' + s.destino : '') + '<br>' +
     (s.cantidad ? s.cantidad + ' ' + (s.tipo || "") + ' · ' : '') + (s.peso ? s.peso + ' kg' : '') +
     (s.notas ? '<br>' + s.notas : '') + '</div>';
   if (conBotones) {
@@ -99,6 +123,7 @@ async function cargar(){
   } catch(e) { aviso("error", "⚠️ Sin conexión. Toca Actualizar registro para reintentar."); }
 }
 function pintar(lista){
+  datosServicios = lista; pintarMes();
   $("aviso").style.display = "none"; $("aviso").className = "";
   const grupos = { pendiente: $("pendientes"), aceptado: $("aceptados"), rechazado: $("rechazados") };
   Object.values(grupos).forEach(g => g.innerHTML = "");
@@ -126,6 +151,39 @@ function entrar(){
   if (hay) cargar();
 }
 $("btn-clave").onclick = () => { clave = $("clave").value.trim(); localStorage.setItem("gonpalu-portal-clave", clave); entrar(); };
+
+let mesVisto = new Date(); mesVisto.setDate(1);
+let datosServicios = [];
+function diaISO(d){ if (!d) return ""; const s = String(d); const m = s.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; const f = new Date(s); if (isNaN(f)) return ""; return f.getFullYear() + "-" + String(f.getMonth()+1).padStart(2,"0") + "-" + String(f.getDate()).padStart(2,"0"); }
+function pintarMes(){
+  const y = mesVisto.getFullYear(), m = mesVisto.getMonth();
+  $("mes-titulo").textContent = mesVisto.toLocaleDateString("es-ES", { month:"long", year:"numeric" });
+  const porDia = {};
+  datosServicios.forEach(s => { const d = diaISO(s.dia); if (!d) return; (porDia[d] = porDia[d] || []).push(s); });
+  const grid = $("mes-grid"); grid.innerHTML = "";
+  ["L","M","X","J","V","S","D"].forEach(d => { const h = document.createElement("div"); h.className = "mwd"; h.textContent = d; grid.appendChild(h); });
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const diasEnMes = new Date(y, m+1, 0).getDate();
+  for (let i = 0; i < offset; i++){ const e = document.createElement("div"); e.className = "mdia fuera"; grid.appendChild(e); }
+  const hoy = diaISO(new Date().toISOString());
+  for (let d = 1; d <= diasEnMes; d++){
+    const fecha = y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+    const c = document.createElement("div"); c.className = "mdia" + (fecha === hoy ? " hoy" : "");
+    c.innerHTML = '<div class="mnum">' + d + '</div>';
+    const lista = porDia[fecha] || [];
+    lista.slice(0,2).forEach(s => {
+      const ch = document.createElement("div");
+      ch.className = "mchip " + (s.estado === "aceptado" ? "m-acep" : s.estado === "rechazado" ? "m-rech" : "m-pend");
+      ch.textContent = s.origen;
+      c.appendChild(ch);
+    });
+    if (lista.length > 2){ const mas = document.createElement("div"); mas.className = "mchip mmas"; mas.textContent = "+" + (lista.length - 2); c.appendChild(mas); }
+    grid.appendChild(c);
+  }
+}
+$("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
+$("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
+pintarMes();
 $("btn-actualizar").onclick = cargar;
 entrar();
 </script>
