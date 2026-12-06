@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Gonpalu · Apuntar servicio</title>
+<style>
+  :root{ --teal:#2c5a57; --turq:#2fc4b2; --fondo:#13171c; --tarjeta:#1e252d; --borde:#37424e; --texto:#ece7dd; --campo:#222b34; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--fondo); color:var(--texto); font-size:19px;}
+  header{background:#1a3a5c; color:#fff; padding:12px 16px; font-size:21px; font-weight:700; text-align:center;}
+  main{max-width:520px; margin:0 auto; padding:16px;}
+  label{display:block; font-weight:600; margin:14px 0 6px; color:#d7dde3;}
+  input,textarea{width:100%; font-size:20px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); color-scheme:dark; font-family:inherit;}
+  .tipo{display:flex; gap:10px;}
+  .tipo button{flex:1; padding:14px; font-size:19px; font-weight:700; border-radius:14px; border:2px solid var(--borde); background:var(--campo); color:var(--texto); cursor:pointer;}
+  .tipo button.sel{background:var(--teal); color:#e6f4f2; border-color:var(--teal);}
+  .btn{width:100%; margin-top:22px; padding:17px; font-size:21px; font-weight:700; border:none; border-radius:16px; background:var(--teal); color:#e6f4f2; cursor:pointer;}
+  .btn:disabled{opacity:.5;}
+  #estado{margin-top:16px; padding:14px; border-radius:14px; display:none; font-size:18px; line-height:1.4;}
+  #estado.ok{display:block; background:#12351f; border:2px solid #35b36b; color:#b8f0cf;}
+  #estado.error{display:block; background:#3d1d1d; border:2px solid #c05555; color:#f3b8b8;}
+  .pie{margin:28px 0 40px; text-align:center; opacity:.6; font-size:14px;}
+</style>
+</head>
+<body>
+<header>🚛 Gonpalu · Apuntar servicio</header>
+<main>
+  <label for="dia">Día del servicio *</label>
+  <input type="date" id="dia">
+  <label for="origen">Origen *</label>
+  <input type="text" id="origen" list="lugares" placeholder="Ej.: Leroy Merlin Guadalajara">
+  <datalist id="lugares">
+    <option value="Leroy Merlin, Guadalajara"></option>
+    <option value="Taracena (Guadalajara)"></option>
+  </datalist>
+  <label for="destino">Destino *</label>
+  <input type="text" id="destino" list="lugares" placeholder="Ej.: Taracena">
+  <label for="cantidad">Cantidad</label>
+  <input type="number" id="cantidad" inputmode="numeric" min="0" placeholder="Ej.: 6">
+  <label>Son</label>
+  <div class="tipo">
+    <button type="button" id="t-palets" class="sel">Palets</button>
+    <button type="button" id="t-bultos">Bultos</button>
+  </div>
+  <label for="peso">Peso (kg)</label>
+  <input type="number" id="peso" inputmode="decimal" min="0" placeholder="Opcional">
+  <label for="notas">Notas</label>
+  <textarea id="notas" rows="2" placeholder="Opcional"></textarea>
+  <button class="btn" id="enviar">📨 Apuntar servicio</button>
+  <div id="estado"></div>
+  <div class="pie">Gonpalu 2026 · v1 · 6 dic 19:21</div>
+</main>
+<script src="../config.js"></script>
+<script>
+const CLAVE = "rich-25a12ccd";
+let tipo = "Palets";
+const $ = id => document.getElementById(id);
+$("t-palets").onclick = () => { tipo = "Palets"; $("t-palets").classList.add("sel"); $("t-bultos").classList.remove("sel"); };
+$("t-bultos").onclick = () => { tipo = "Bultos"; $("t-bultos").classList.add("sel"); $("t-palets").classList.remove("sel"); };
+$("dia").value = new Date().toISOString().slice(0,10);
+function aviso(cls, txt){ const e = $("estado"); e.className = cls; e.textContent = txt; }
+$("enviar").onclick = async () => {
+  const datos = { k: CLAVE, dia: $("dia").value, origen: $("origen").value.trim(), destino: $("destino").value.trim(),
+    cantidad: $("cantidad").value, tipo, peso: $("peso").value, notas: $("notas").value.trim() };
+  if (!datos.dia || !datos.origen || !datos.destino) { aviso("error", "⚠️ Faltan el día, el origen o el destino."); return; }
+  if (typeof PORTAL_SCRIPT_URL === "undefined" || PORTAL_SCRIPT_URL.startsWith("PENDIENTE")) { aviso("error", "⚠️ La web aún no está conectada. Avisa a Gonzalo."); return; }
+  $("enviar").disabled = true; aviso("", ""); $("estado").style.display = "none";
+  try {
+    const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify(datos) });
+    const j = await r.json();
+    if (j.ok) { aviso("ok", "✅ Servicio apuntado. Gonzalo lo verá en su calendario.");
+      ["origen","destino","cantidad","peso","notas"].forEach(id => $(id).value = ""); }
+    else aviso("error", "⚠️ No se pudo apuntar: " + (j.error || "error") + ". Avisa a Gonzalo.");
+  } catch(e) { aviso("error", "⚠️ Sin conexión. Inténtalo de nuevo en un momento."); }
+  $("enviar").disabled = false;
+};
+</script>
+</body>
+</html>
