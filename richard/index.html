@@ -79,13 +79,13 @@
     <div><select id="hora"></select></div>
     <div><select id="min"></select></div>
   </div>
-  <label>Cantidad y peso</label>
+  <label>Palets * y peso (opcional)</label>
   <div class="opcional">
     <div><input type="number" id="cantidad" inputmode="numeric" min="0" placeholder="Palets"></div>
     <div><input type="number" id="peso" inputmode="decimal" min="0" placeholder="Peso kg (opcional)"></div>
   </div>
   <label for="notas">Notas</label>
-  <textarea id="notas" rows="3" placeholder="Si es Otro, especifícalo aquí"></textarea>
+  <textarea id="notas" rows="3"></textarea>
   <button class="btn" id="enviar">📨 Apuntar servicio</button>
   <div id="estado"></div>
   <div class="reg">
@@ -103,7 +103,7 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v5 · 6 dic 22:34</div>
+  <div class="pie">Gonpalu 2026 · v6 · 6 dic 22:35</div>
 </main>
 <script src="../config.js"></script>
 <script>
@@ -197,7 +197,8 @@ $("enviar").onclick = async () => {
     notas: notas };
   if (!servicio) { aviso("error", "⚠️ Elige el servicio."); return; }
   if (servicio === "Otro" && !notas) { aviso("error", "⚠️ Escribe en notas qué es el servicio."); return; }
-  if (!datos.dia) { aviso("error", "⚠️ Falta el día y la hora del servicio."); return; }
+  if (!$("dia").value) { aviso("error", "⚠️ Falta el día del servicio."); return; }
+  if (!datos.cantidad) { aviso("error", "⚠️ Faltan los palets."); return; }
   if (typeof PORTAL_SCRIPT_URL === "undefined") { aviso("error", "⚠️ La web aún no está conectada. Avisa a Gonzalo."); return; }
   $("enviar").disabled = true; aviso("", ""); $("estado").style.display = "none";
   try {
