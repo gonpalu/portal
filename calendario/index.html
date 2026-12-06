@@ -76,9 +76,12 @@
   .modal-caja .mtxt{overflow-y:auto; white-space:pre-wrap; line-height:1.5; margin-bottom:16px; font-size:18px;}
   .modal-caja .mbtn{flex:1; padding:14px; font-size:18px; font-weight:700; border:none; border-radius:12px; cursor:pointer;}
   .oculto{display:none !important;}
+  button, .card, .cw{touch-action:manipulation; -webkit-tap-highlight-color:rgba(46,196,182,.25);}
+  .btn:active, .btn-suave:active, .tab:active, .acciones button:active, .clic .card:active, .mes-nav button:active, .modal-caja button:active{transform:scale(0.96); opacity:.8;}
+  .btn:active{background:#1f5c55 !important;}
 </style>
 </head>
-<body>
+<body ontouchstart="">
 <header>
   <img src="../richard/logo.jpg" alt="Logo Gonpalu" class="logo">
   <div class="htxt">
@@ -92,7 +95,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v21 · 7 dic 00:52</div>
+    <div class="pie">Gonpalu 2026 · Calendario v22 · 7 dic 00:54</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -149,13 +152,13 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente, el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v21 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v22 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
-    <button class="btn" id="btn-actualizar" type="button">🔄 Actualizar app</button>
+    <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v21 · 7 dic 00:52</div>
+    <div class="pie">Gonpalu 2026 · Calendario v22 · 7 dic 00:54</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -250,7 +253,7 @@ $("a-enviar").onclick = async () => {
   const datos = { k: clave, cliente: "Gonpalu", dia: $("a-dia").value.replace("T", " "),
     origen: servicio, destino: "—", cantidad: cantidad, tipo: "", peso: $("a-peso").value,
     notas: notas, guardarServicio: (esOtro && $("a-guardar-serv").checked) ? servicio : "" };
-  $("a-enviar").disabled = true;
+  $("a-enviar").disabled = true; $("a-enviar").textContent = "⏳ Apuntando…";
   try {
     const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify(datos) });
     const j = await r.json();
@@ -266,9 +269,10 @@ $("a-enviar").onclick = async () => {
       aviso("error", "⚠️ Aún no está activo: falta actualizar el sistema.");
     } else aviso("error", "⚠️ No se pudo apuntar: " + (j.error || "error") + ".");
   } catch(e) { aviso("error", "⚠️ Sin conexión. Inténtalo de nuevo en un momento."); }
-  $("a-enviar").disabled = false;
+  $("a-enviar").disabled = false; $("a-enviar").textContent = "📨 Apuntar servicio";
 };
-$("btn-actualizar").onclick = async () => {
+$("btn-actualizar-app").onclick = async () => {
+  $("btn-actualizar-app").textContent = "⏳ Actualizando…";
   try {
     if ("caches" in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     if ("serviceWorker" in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); }
@@ -420,7 +424,7 @@ $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pinta
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
 selFecha = diaISO(new Date().toISOString());
 pintarMes();
-$("btn-actualizar").onclick = cargar;
+$("btn-actualizar").onclick = async () => { const b = $("btn-actualizar"); b.textContent = "⏳ Actualizando…"; try { await cargar(); } finally { b.textContent = "🔄 Actualizar registro"; } };
 entrar();
 </script>
 </body>
