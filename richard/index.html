@@ -2,14 +2,17 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Richard · Solicitud de Transportes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Solicitud de servicios · Richard</title>
 <style>
   :root{ --teal:#2c5a57; --turq:#2fc4b2; --fondo:#13171c; --tarjeta:#1e252d; --borde:#37424e; --texto:#ece7dd; --campo:#222b34; }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--fondo); color:var(--texto); font-size:19px;}
-  header{background:#1a3a5c; color:#fff; padding:14px 16px; font-size:26px; font-weight:700; text-align:center;}
-  header .kick{font-size:16px; font-weight:700; letter-spacing:1px; text-transform:uppercase; opacity:.9; margin-bottom:2px;}
+  header{background:#1a3a5c; color:#fff; padding:14px 16px 16px; text-align:center;}
+  header .logo{height:74px; border-radius:12px; background:#fff; padding:5px;}
+  header .emp{font-size:23px; font-weight:700; margin-top:8px;}
+  header .tit{font-size:17px; font-weight:600; opacity:.95; margin-top:3px;}
+  header .cli{font-size:15px; opacity:.85; margin-top:3px;}
   main{max-width:520px; margin:0 auto; padding:16px;}
   label{display:block; font-weight:600; margin:14px 0 6px; color:#d7dde3;}
   input,textarea,select{width:100%; font-size:20px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); color-scheme:dark; font-family:inherit;}
@@ -53,7 +56,12 @@
 </style>
 </head>
 <body>
-<header><div class="kick">🚛 Richard</div>Solicitud de Transportes</header>
+<header>
+  <img src="logo.jpg" alt="Logo Gonpalu" class="logo">
+  <div class="emp">Gonpalu Transportes</div>
+  <div class="tit">Solicitud de servicios</div>
+  <div class="cli">Cliente: Richard</div>
+</header>
 <main>
   <label for="servicio">Servicio *</label>
   <select id="servicio">
@@ -65,15 +73,15 @@
     <option value="Entrega Ligero">Entrega Ligero</option>
     <option value="Otro">Otro (especificar en notas)</option>
   </select>
-  <label for="dia">Día *</label>
-  <input type="date" id="dia">
+  <label for="dia">Día y hora *</label>
+  <input type="datetime-local" id="dia">
+  <label>Cantidad y peso</label>
+  <div class="opcional">
+    <div><input type="number" id="cantidad" inputmode="numeric" min="0" placeholder="Palets"></div>
+    <div><input type="number" id="peso" inputmode="decimal" min="0" placeholder="Peso kg (opcional)"></div>
+  </div>
   <label for="notas">Notas</label>
   <textarea id="notas" rows="3" placeholder="Si es Otro, especifícalo aquí"></textarea>
-  <label>Cantidad y peso (opcional)</label>
-  <div class="opcional">
-    <div><input type="number" id="cantidad" inputmode="numeric" min="0" placeholder="Cantidad"></div>
-    <div><input type="number" id="peso" inputmode="decimal" min="0" placeholder="Peso (kg)"></div>
-  </div>
   <button class="btn" id="enviar">📨 Apuntar servicio</button>
   <div id="estado"></div>
   <div class="reg">
@@ -91,15 +99,15 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v2 · 6 dic 22:10</div>
+  <div class="pie">Gonpalu 2026 · v4 · 6 dic 22:26</div>
 </main>
 <script src="../config.js"></script>
 <script>
 const CLAVE = "rich-25a12ccd";
 const $ = id => document.getElementById(id);
-$("dia").value = new Date().toISOString().slice(0,10);
+{ const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset()); $("dia").value = ahora.toISOString().slice(0,16); }
 function aviso(cls, txt){ const e = $("estado"); e.className = cls; e.textContent = txt; }
-function fmtDia(d){ try { let f = new Date(d); if (isNaN(f)) f = new Date(d + "T12:00:00"); if (isNaN(f)) return d; return f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" }); } catch(e){ return d; } }
+function fmtDia(d){ try { let f = new Date(String(d).replace(" ", "T")); if (isNaN(f)) f = new Date(d + "T12:00:00"); if (isNaN(f)) return d; let t = f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" }); if (/\d{1,2}:\d{2}/.test(String(d))) t += " · " + String(f.getHours()).padStart(2,"0") + ":" + String(f.getMinutes()).padStart(2,"0"); return t; } catch(e){ return d; } }
 function tarjeta(sv, pasada){
   const div = document.createElement("div");
   div.className = "tarjeta" + (pasada ? " pasada" : "");
@@ -174,13 +182,13 @@ cargarRegistro();
 $("enviar").onclick = async () => {
   const servicio = $("servicio").value;
   const notas = $("notas").value.trim();
-  const datos = { k: CLAVE, dia: $("dia").value,
+  const datos = { k: CLAVE, dia: $("dia").value.replace("T", " "),
     origen: servicio, destino: "—",
     cantidad: $("cantidad").value, tipo: "", peso: $("peso").value,
     notas: notas };
   if (!servicio) { aviso("error", "⚠️ Elige el servicio."); return; }
   if (servicio === "Otro" && !notas) { aviso("error", "⚠️ Escribe en notas qué es el servicio."); return; }
-  if (!datos.dia) { aviso("error", "⚠️ Falta el día del servicio."); return; }
+  if (!datos.dia) { aviso("error", "⚠️ Falta el día y la hora del servicio."); return; }
   if (typeof PORTAL_SCRIPT_URL === "undefined") { aviso("error", "⚠️ La web aún no está conectada. Avisa a Gonzalo."); return; }
   $("enviar").disabled = true; aviso("", ""); $("estado").style.display = "none";
   try {
