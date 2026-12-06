@@ -65,6 +65,11 @@
   .clic .card.sel{border-color:var(--turq); background:#233038;}
   .clic .card .cn{font-weight:700; font-size:18px;}
   .clic .card .cw{display:inline-block; margin-top:8px; font-size:15px; font-weight:700; color:var(--turq); padding:6px 10px; border:1px solid var(--turq); border-radius:10px;}
+  .opcional{display:flex; gap:10px;} .opcional > div{flex:1;}
+  .chk{display:flex; align-items:center; gap:10px; font-size:16px; margin-top:10px; font-weight:400; color:var(--suave);}
+  .chk input{width:22px; height:22px; min-height:0; flex:none;}
+  textarea{width:100%; min-width:0; max-width:100%; box-sizing:border-box; -webkit-appearance:none; appearance:none; font-size:17px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); font-family:inherit;}
+  label{display:block; margin-top:14px; font-weight:700; font-size:17px;}
   .modal-fondo{position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:200; display:flex; align-items:center; justify-content:center; padding:20px;}
   .modal-caja{background:#12351f; border:3px solid #35b36b; color:#b8f0cf; max-width:440px; width:100%; border-radius:16px; padding:20px; font-size:19px; max-height:85vh; display:flex; flex-direction:column;}
   .modal-caja .mtit{font-weight:700; margin-bottom:10px; font-size:21px;}
@@ -87,7 +92,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v16 · 7 dic 00:34</div>
+    <div class="pie">Gonpalu 2026 · Calendario v17 · 7 dic 00:36</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -95,6 +100,7 @@
     <div class="tabs">
       <button class="tab activa" id="tab-cal" type="button">📅 Calendario</button>
       <button class="tab" id="tab-cli" type="button">👥 Clientes</button>
+      <button class="tab" id="tab-apu" type="button">➕ Apuntar</button>
       <button class="tab" id="tab-aj" type="button">⚙️ Ajustes</button>
     </div>
     <div id="sec-cal">
@@ -117,19 +123,37 @@
     <h2 id="hist-tit">Historial</h2>
     <div id="historial"></div>
   </div>
+  <div id="sec-apu" class="oculto">
+    <h2>Apuntar servicio</h2>
+    <label for="a-servicio">Servicio *</label>
+    <input list="a-lista-servicios" id="a-servicio" placeholder="Escribe o elige el servicio…" autocomplete="off">
+    <datalist id="a-lista-servicios"></datalist>
+    <label class="chk"><input type="checkbox" id="a-guardar-serv"> Guardar este servicio en mi lista</label>
+    <label for="a-dia">Día y hora *</label>
+    <input type="datetime-local" id="a-dia">
+    <label>Palets * y peso (opcional)</label>
+    <div class="opcional">
+      <div><input type="number" id="a-cantidad" inputmode="numeric" min="0" placeholder="Palets"></div>
+      <div><input type="number" id="a-peso" inputmode="decimal" min="0" placeholder="Peso kg (opcional)"></div>
+    </div>
+    <label for="a-notas">Notas</label>
+    <textarea id="a-notas" rows="3"></textarea>
+    <button class="btn" id="a-enviar" type="button">📨 Apuntar servicio</button>
+    <div id="a-estado"></div>
+  </div>
   <div id="sec-aj" class="oculto">
     <h2>Información de la app</h2>
     <div class="tarjeta info">
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente, el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v16 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v17 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <button class="btn" id="btn-actualizar" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v16 · 7 dic 00:34</div>
+    <div class="pie">Gonpalu 2026 · Calendario v17 · 7 dic 00:36</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -185,14 +209,51 @@ async function cargar(){
   } catch(e) { aviso("error", "⚠️ Sin conexión. Toca Actualizar registro para reintentar."); }
 }
 function pestana(cual){
-  ["cal", "cli", "aj"].forEach(t => {
+  ["cal", "cli", "apu", "aj"].forEach(t => {
     $("sec-" + t).classList.toggle("oculto", t !== cual);
     $("tab-" + t).classList.toggle("activa", t === cual);
   });
 }
 $("tab-cal").onclick = () => pestana("cal");
 $("tab-cli").onclick = () => pestana("cli");
+$("tab-apu").onclick = () => pestana("apu");
 $("tab-aj").onclick = () => pestana("aj");
+const A_SERVICIOS_BASE = [];
+const A_LS_SERV = "gonpalu-servicios-app";
+function aServiciosExtra(){ try { return JSON.parse(localStorage.getItem(A_LS_SERV)) || []; } catch(e){ return []; } }
+function aPintarServicios(){
+  const dl = $("a-lista-servicios"); dl.innerHTML = "";
+  [...new Set(A_SERVICIOS_BASE.concat(aServiciosExtra()))].forEach(v => { const o = document.createElement("option"); o.value = v; dl.appendChild(o); });
+}
+aPintarServicios();
+{ const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset()); $("a-dia").value = ahora.toISOString().slice(0,16); }
+$("a-enviar").onclick = async () => {
+  const servicio = $("a-servicio").value.trim();
+  const notas = $("a-notas").value.trim();
+  const cantidad = $("a-cantidad").value;
+  if (!servicio) { aviso("error", "⚠️ Escribe el servicio."); return; }
+  if (!$("a-dia").value) { aviso("error", "⚠️ Falta el día y la hora del servicio."); return; }
+  if (!cantidad) { aviso("error", "⚠️ Faltan los palets."); return; }
+  const datos = { k: clave, cliente: "Gonpalu", dia: $("a-dia").value.replace("T", " "),
+    origen: servicio, destino: "—", cantidad: cantidad, tipo: "", peso: $("a-peso").value,
+    notas: notas, guardarServicio: $("a-guardar-serv").checked ? servicio : "" };
+  $("a-enviar").disabled = true;
+  try {
+    const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify(datos) });
+    const j = await r.json();
+    if (j.ok) {
+      aviso("ok", "✅ Servicio apuntado.");
+      if ($("a-guardar-serv").checked && servicio && !aServiciosExtra().includes(servicio)) {
+        const ex = aServiciosExtra(); ex.push(servicio); localStorage.setItem(A_LS_SERV, JSON.stringify(ex)); aPintarServicios();
+      }
+      $("a-servicio").value = ""; $("a-notas").value = ""; $("a-cantidad").value = ""; $("a-peso").value = ""; $("a-guardar-serv").checked = false;
+      cargar();
+    } else if (j.error === "Clave no válida") {
+      aviso("error", "⚠️ Aún no está activo: falta actualizar el sistema.");
+    } else aviso("error", "⚠️ No se pudo apuntar: " + (j.error || "error") + ".");
+  } catch(e) { aviso("error", "⚠️ Sin conexión. Inténtalo de nuevo en un momento."); }
+  $("a-enviar").disabled = false;
+};
 $("btn-actualizar").onclick = async () => {
   try {
     if ("caches" in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
