@@ -38,7 +38,7 @@
   .mes{margin-top:26px;}
   .mes-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;}
   .mes-nav button{background:var(--campo); color:var(--texto); border:2px solid var(--borde); border-radius:12px; font-size:20px; padding:8px 16px; cursor:pointer;}
-  .mes-nav b{font-size:19px; text-transform:capitalize;}
+  .mes-nav b{font-size:19px;}
   #mes-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
   .mwd{text-align:center; font-size:13px; opacity:.6; font-weight:700; padding:2px 0;}
   .mdia{background:var(--tarjeta); border:1px solid var(--borde); border-radius:8px; min-height:56px; padding:3px; overflow:hidden;}
@@ -157,7 +157,8 @@ let datosServicios = [];
 function diaISO(d){ if (!d) return ""; const s = String(d); const m = s.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; const f = new Date(s); if (isNaN(f)) return ""; return f.getFullYear() + "-" + String(f.getMonth()+1).padStart(2,"0") + "-" + String(f.getDate()).padStart(2,"0"); }
 function pintarMes(){
   const y = mesVisto.getFullYear(), m = mesVisto.getMonth();
-  $("mes-titulo").textContent = mesVisto.toLocaleDateString("es-ES", { month:"long", year:"numeric" });
+  const tit = mesVisto.toLocaleDateString("es-ES", { month:"long", year:"numeric" });
+  $("mes-titulo").textContent = tit.charAt(0).toUpperCase() + tit.slice(1);
   const porDia = {};
   datosServicios.forEach(s => { const d = diaISO(s.dia); if (!d) return; (porDia[d] = porDia[d] || []).push(s); });
   const grid = $("mes-grid"); grid.innerHTML = "";
