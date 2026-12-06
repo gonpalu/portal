@@ -19,6 +19,8 @@
   textarea{height:auto;}
   select{appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--texto) 50%),linear-gradient(135deg,var(--texto) 50%,transparent 50%); background-position:calc(100% - 21px) 50%,calc(100% - 14px) 50%; background-size:7px 7px; background-repeat:no-repeat;}
   .opcional{display:flex; gap:10px;}
+  .chk{display:flex; align-items:center; gap:10px; font-size:16px; margin-top:10px; font-weight:400; color:var(--suave);}
+  .chk input{width:22px; height:22px; min-height:0; flex:none;}
   .opcional > div{flex:1;}
   .btn{width:100%; margin-top:22px; padding:17px; font-size:21px; font-weight:700; border:none; border-radius:16px; background:var(--teal); color:#e6f4f2; cursor:pointer;}
   .btn:disabled{opacity:.5;}
@@ -67,15 +69,9 @@
 </header>
 <main>
   <label for="servicio">Servicio *</label>
-  <select id="servicio">
-    <option value="">Elige el servicio…</option>
-    <option value="Pellets para Tienda">Pellets para Tienda</option>
-    <option value="Mercancía para Taracena">Mercancía para Taracena</option>
-    <option value="Mercancía para Tienda">Mercancía para Tienda</option>
-    <option value="Entrega Pesado">Entrega Pesado</option>
-    <option value="Entrega Ligero">Entrega Ligero</option>
-    <option value="Otro">Otro (especificar en notas)</option>
-  </select>
+  <input list="lista-servicios" id="servicio" placeholder="Escribe o elige el servicio…" autocomplete="off">
+  <datalist id="lista-servicios"></datalist>
+  <label class="chk"><input type="checkbox" id="guardar-serv"> Guardar este servicio en mi lista</label>
   <label for="dia">Día y hora *</label>
   <input type="datetime-local" id="dia">
   <label>Palets * y peso (opcional)</label>
@@ -102,12 +98,20 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v11 · 7 dic 00:11</div>
+  <div class="pie">Gonpalu 2026 · v12 · 7 dic 00:34</div>
 </main>
 <script src="../config.js"></script>
 <script>
 const CLAVE = "rich-25a12ccd";
 const $ = id => document.getElementById(id);
+const SERVICIOS_BASE = ["Pellets para Tienda", "Mercancía para Taracena", "Mercancía para Tienda", "Entrega Pesado", "Entrega Ligero"];
+const LS_SERV = "gonpalu-servicios-richard";
+function serviciosExtra(){ try { return JSON.parse(localStorage.getItem(LS_SERV)) || []; } catch(e){ return []; } }
+function pintarServicios(){
+  const dl = $("lista-servicios"); dl.innerHTML = "";
+  [...new Set(SERVICIOS_BASE.concat(serviciosExtra()))].forEach(v => { const o = document.createElement("option"); o.value = v; dl.appendChild(o); });
+}
+pintarServicios();
 { const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset()); $("dia").value = ahora.toISOString().slice(0,16); }
 function aviso(cls, txt){ const e = $("estado"); e.className = cls; e.textContent = txt; }
 function fmtDia(d){ try { let f = new Date(String(d).replace(" ", "T")); if (isNaN(f)) f = new Date(d + "T12:00:00"); if (isNaN(f)) return d; let t = f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" }); if (/\d{1,2}:\d{2}/.test(String(d))) t += " · " + String(f.getHours()).padStart(2,"0") + ":" + String(f.getMinutes()).padStart(2,"0"); return t; } catch(e){ return d; } }
@@ -183,14 +187,13 @@ pintarMes();
 $("recargar").onclick = cargarRegistro;
 cargarRegistro();
 $("enviar").onclick = async () => {
-  const servicio = $("servicio").value;
+  const servicio = $("servicio").value.trim();
   const notas = $("notas").value.trim();
   const datos = { k: CLAVE, dia: $("dia").value.replace("T", " "),
     origen: servicio, destino: "—",
     cantidad: $("cantidad").value, tipo: "", peso: $("peso").value,
-    notas: notas };
-  if (!servicio) { aviso("error", "⚠️ Elige el servicio."); return; }
-  if (servicio === "Otro" && !notas) { aviso("error", "⚠️ Escribe en notas qué es el servicio."); return; }
+    notas: notas, guardarServicio: $("guardar-serv").checked ? servicio : "" };
+  if (!servicio) { aviso("error", "⚠️ Escribe el servicio."); return; }
   if (!$("dia").value) { aviso("error", "⚠️ Falta el día y la hora del servicio."); return; }
   if (!datos.cantidad) { aviso("error", "⚠️ Faltan los palets."); return; }
   if (typeof PORTAL_SCRIPT_URL === "undefined") { aviso("error", "⚠️ La web aún no está conectada. Avisa a Gonzalo."); return; }
@@ -199,6 +202,10 @@ $("enviar").onclick = async () => {
     const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify(datos) });
     const j = await r.json();
     if (j.ok) { aviso("ok", "✅ Servicio apuntado. Gonzalo lo verá en su calendario.");
+      if ($("guardar-serv").checked && servicio && !SERVICIOS_BASE.includes(servicio) && !serviciosExtra().includes(servicio)) {
+        const ex = serviciosExtra(); ex.push(servicio); localStorage.setItem(LS_SERV, JSON.stringify(ex)); pintarServicios();
+      }
+      $("guardar-serv").checked = false;
       $("servicio").value = ""; $("notas").value = ""; $("cantidad").value = ""; $("peso").value = "";
       cargarRegistro(); }
     else aviso("error", "⚠️ No se pudo apuntar: " + (j.error || "error") + ". Avisa a Gonzalo.");
