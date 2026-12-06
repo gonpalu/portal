@@ -60,11 +60,11 @@
   .tab.activa{background:var(--turq); color:#10201d; border-color:var(--turq);}
   select{width:100%; font-size:20px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); font-family:inherit; margin-bottom:6px;}
   .info{line-height:1.55; font-size:17px;}
-  .clic{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:6px;}
-  .clic .card{flex:1 1 140px; background:var(--tarjeta); border:2px solid var(--borde); border-radius:14px; padding:12px; cursor:pointer; text-align:center;}
+  .clic{display:flex; flex-direction:column; gap:10px; margin-bottom:6px;}
+  .clic .card{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; box-sizing:border-box; background:var(--tarjeta); border:2px solid var(--borde); border-radius:14px; padding:14px 16px; cursor:pointer; text-align:left;}
   .clic .card.sel{border-color:var(--turq); background:#233038;}
   .clic .card .cn{font-weight:700; font-size:18px;}
-  .clic .card .cw{display:inline-block; margin-top:8px; font-size:15px; font-weight:700; color:var(--turq); padding:6px 10px; border:1px solid var(--turq); border-radius:10px;}
+  .clic .card .cw{display:inline-block; font-size:15px; font-weight:700; color:var(--turq); padding:6px 10px; border:1px solid var(--turq); border-radius:10px; text-decoration:none; flex:none;}
   .opcional{display:flex; gap:10px;} .opcional > div{flex:1;}
   .chk{display:flex; align-items:center; gap:10px; font-size:16px; margin-top:10px; font-weight:400; color:var(--suave);}
   .chk input{width:22px; height:22px; min-height:0; flex:none;}
@@ -92,7 +92,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v18 · 7 dic 00:45</div>
+    <div class="pie">Gonpalu 2026 · Calendario v19 · 7 dic 00:47</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -147,13 +147,13 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente, el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v18 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v19 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <button class="btn" id="btn-actualizar" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v18 · 7 dic 00:45</div>
+    <div class="pie">Gonpalu 2026 · Calendario v19 · 7 dic 00:47</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -289,7 +289,6 @@ function llenarClientes(){
       const w = document.createElement("a");
       w.className = "cw"; w.textContent = "🌐 Su web"; w.href = WEBS_CLIENTES[n]; w.target = "_blank";
       w.onclick = (e) => e.stopPropagation();
-      c.appendChild(document.createElement("br"));
       c.appendChild(w);
     }
     c.onclick = () => { cliSel = n; pintar(datosServicios); };
