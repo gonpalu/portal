@@ -9,11 +9,13 @@
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--fondo); color:var(--texto); font-size:19px;}
   header{background:#1a3a5c; color:#fff; padding:12px 16px; display:flex; align-items:center; gap:14px; text-align:left;}
-  header .logo{height:62px; border-radius:12px; background:#fff; padding:5px; flex:none;}
-  header .htxt div{font-size:18px; font-weight:600; line-height:1.5;}
+  header .logo{height:64px; border-radius:12px; background:#fff; padding:5px; flex:none;}
+  header .htxt div{font-size:17px; font-weight:600; line-height:1.45;}
   main{max-width:520px; margin:0 auto; padding:16px;}
   label{display:block; font-weight:600; margin:14px 0 6px; color:#d7dde3;}
   input,textarea,select{width:100%; font-size:20px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); color-scheme:dark; font-family:inherit;}
+  input,select{height:56px;}
+  textarea{height:auto;}
   select{appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--texto) 50%),linear-gradient(135deg,var(--texto) 50%,transparent 50%); background-position:calc(100% - 21px) 50%,calc(100% - 14px) 50%; background-size:7px 7px; background-repeat:no-repeat;}
   .opcional{display:flex; gap:10px;}
   .opcional > div{flex:1;}
@@ -58,7 +60,8 @@
   <img src="logo.jpg" alt="Logo Gonpalu" class="logo">
   <div class="htxt">
     <div>Gonpalu Transportes</div>
-    <div>Solicitud de servicios · Cliente: Richard</div>
+    <div>Solicitud de servicios</div>
+    <div>Cliente: Richard</div>
   </div>
 </header>
 <main>
@@ -72,13 +75,8 @@
     <option value="Entrega Ligero">Entrega Ligero</option>
     <option value="Otro">Otro (especificar en notas)</option>
   </select>
-  <label for="dia">Día *</label>
-  <input type="date" id="dia">
-  <label>Hora *</label>
-  <div class="opcional">
-    <div><select id="hora"></select></div>
-    <div><select id="min"></select></div>
-  </div>
+  <label for="dia">Día y hora *</label>
+  <input type="datetime-local" id="dia">
   <label>Palets * y peso (opcional)</label>
   <div class="opcional">
     <div><input type="number" id="cantidad" inputmode="numeric" min="0" placeholder="Palets"></div>
@@ -103,18 +101,13 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v7 · 6 dic 22:38</div>
+  <div class="pie">Gonpalu 2026 · v9 · 6 dic 22:48</div>
 </main>
 <script src="../config.js"></script>
 <script>
 const CLAVE = "rich-25a12ccd";
 const $ = id => document.getElementById(id);
-{ const ahora = new Date();
-  $("dia").value = ahora.getFullYear() + "-" + String(ahora.getMonth()+1).padStart(2,"0") + "-" + String(ahora.getDate()).padStart(2,"0");
-  let oh = ""; for (let h = 0; h < 24; h++) oh += '<option value="' + String(h).padStart(2,"0") + '">' + String(h).padStart(2,"0") + '</option>';
-  $("hora").innerHTML = oh; $("hora").value = String(ahora.getHours()).padStart(2,"0");
-  let om = ""; for (let m = 0; m < 60; m += 5) om += '<option value="' + String(m).padStart(2,"0") + '">' + String(m).padStart(2,"0") + '</option>';
-  $("min").innerHTML = om; $("min").value = "00"; }
+{ const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset()); $("dia").value = ahora.toISOString().slice(0,16); }
 function aviso(cls, txt){ const e = $("estado"); e.className = cls; e.textContent = txt; }
 function fmtDia(d){ try { let f = new Date(String(d).replace(" ", "T")); if (isNaN(f)) f = new Date(d + "T12:00:00"); if (isNaN(f)) return d; let t = f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" }); if (/\d{1,2}:\d{2}/.test(String(d))) t += " · " + String(f.getHours()).padStart(2,"0") + ":" + String(f.getMinutes()).padStart(2,"0"); return t; } catch(e){ return d; } }
 function tarjeta(sv, pasada){
@@ -191,13 +184,13 @@ cargarRegistro();
 $("enviar").onclick = async () => {
   const servicio = $("servicio").value;
   const notas = $("notas").value.trim();
-  const datos = { k: CLAVE, dia: $("dia").value + " " + $("hora").value + ":" + $("min").value,
+  const datos = { k: CLAVE, dia: $("dia").value.replace("T", " "),
     origen: servicio, destino: "—",
     cantidad: $("cantidad").value, tipo: "", peso: $("peso").value,
     notas: notas };
   if (!servicio) { aviso("error", "⚠️ Elige el servicio."); return; }
   if (servicio === "Otro" && !notas) { aviso("error", "⚠️ Escribe en notas qué es el servicio."); return; }
-  if (!$("dia").value) { aviso("error", "⚠️ Falta el día del servicio."); return; }
+  if (!$("dia").value) { aviso("error", "⚠️ Falta el día y la hora del servicio."); return; }
   if (!datos.cantidad) { aviso("error", "⚠️ Faltan los palets."); return; }
   if (typeof PORTAL_SCRIPT_URL === "undefined") { aviso("error", "⚠️ La web aún no está conectada. Avisa a Gonzalo."); return; }
   $("enviar").disabled = true; aviso("", ""); $("estado").style.display = "none";
