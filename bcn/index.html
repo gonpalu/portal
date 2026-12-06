@@ -21,6 +21,10 @@
   .opcional{display:flex; gap:10px;}
   .chk{display:flex; align-items:center; gap:10px; font-size:16px; margin-top:10px; font-weight:400; color:var(--suave);}
   .chk input{width:22px; height:22px; min-height:0; flex:none;}
+  .oculto{display:none !important;}
+  button, .card, .cw{touch-action:manipulation; -webkit-tap-highlight-color:rgba(46,196,182,.25);}
+  .btn:active, .btn-suave:active, .tab:active, .acciones button:active, .clic .card:active, .mes-nav button:active, .modal-caja button:active{transform:scale(0.96); opacity:.8;}
+  .btn:active{background:#1f5c55 !important;}
   .opcional > div{flex:1;}
   .btn{width:100%; margin-top:22px; padding:17px; font-size:21px; font-weight:700; border:none; border-radius:16px; background:var(--teal); color:#e6f4f2; cursor:pointer;}
   .btn:disabled{opacity:.5;}
@@ -59,7 +63,7 @@
   .pie{margin:28px 0 40px; text-align:center; opacity:.6; font-size:14px;}
 </style>
 </head>
-<body>
+<body ontouchstart="">
 <header>
   <img src="../richard/logo.jpg" alt="Logo Gonpalu" class="logo">
   <div class="htxt">
@@ -101,7 +105,7 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v6 · 7 dic 00:52</div>
+  <div class="pie">Gonpalu 2026 · v7 · 7 dic 00:54</div>
 </main>
 <script src="../config.js"></script>
 <script>
@@ -205,7 +209,7 @@ function pintarMes(){
 $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
 pintarMes();
-$("recargar").onclick = cargarRegistro;
+$("recargar").onclick = async () => { const b = $("recargar"); const t = b.textContent; b.textContent = "⏳ Actualizando…"; try { await cargarRegistro(); } finally { b.textContent = t; } };
 cargarRegistro();
 $("enviar").onclick = async () => {
   const esOtro = $("servicio").value === OTRO;
@@ -219,7 +223,7 @@ $("enviar").onclick = async () => {
   if (!$("dia").value) { aviso("error", "⚠️ Falta el día y la hora del servicio."); return; }
   if (!datos.cantidad) { aviso("error", "⚠️ Faltan los palets."); return; }
   if (typeof PORTAL_SCRIPT_URL === "undefined") { aviso("error", "⚠️ La web aún no está conectada. Avisa a Gonzalo."); return; }
-  $("enviar").disabled = true; aviso("", ""); $("estado").style.display = "none";
+  $("enviar").disabled = true; $("enviar").textContent = "⏳ Apuntando…"; aviso("", ""); $("estado").style.display = "none";
   try {
     const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify(datos) });
     const j = await r.json();
@@ -232,7 +236,7 @@ $("enviar").onclick = async () => {
       cargarRegistro(); }
     else aviso("error", "⚠️ No se pudo apuntar: " + (j.error || "error") + ". Avisa a Gonzalo.");
   } catch(e) { aviso("error", "⚠️ Sin conexión. Inténtalo de nuevo en un momento."); }
-  $("enviar").disabled = false;
+  $("enviar").disabled = false; $("enviar").textContent = "📨 Apuntar servicio";
 };
 </script>
 </body>
