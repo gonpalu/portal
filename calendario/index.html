@@ -92,7 +92,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v17 · 7 dic 00:36</div>
+    <div class="pie">Gonpalu 2026 · Calendario v18 · 7 dic 00:45</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -147,13 +147,13 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente, el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v17 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v18 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <button class="btn" id="btn-actualizar" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v17 · 7 dic 00:36</div>
+    <div class="pie">Gonpalu 2026 · Calendario v18 · 7 dic 00:45</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -187,11 +187,16 @@ function tarjeta(s, conBotones){
     (s.notas ? '<br>' + s.notas : '') + '</div>';
   if (conBotones) {
     const acc = document.createElement("div"); acc.className = "acciones";
-    const ok = document.createElement("button"); ok.className = "ok-btn"; ok.textContent = "✅ Aceptar";
-    const no = document.createElement("button"); no.className = "no-btn"; no.textContent = "✖️ Rechazar";
-    ok.onclick = () => accion(s.id, "aceptar");
-    no.onclick = () => accion(s.id, "rechazar");
-    acc.appendChild(ok); acc.appendChild(no); div.appendChild(acc);
+    const botones = [];
+    if (s.estado !== "aceptado") botones.push(["ok-btn", "✅ Aceptar", "aceptar"]);
+    if (s.estado !== "rechazado") botones.push(["no-btn", "✖️ Rechazar", "rechazar"]);
+    if (s.estado !== "pendiente") botones.push(["", "⏸️ Pendiente", "pendiente"]);
+    botones.forEach(([cls, txt, a]) => {
+      const b = document.createElement("button"); if (cls) b.className = cls; b.textContent = txt;
+      b.onclick = () => accion(s.id, a);
+      acc.appendChild(b);
+    });
+    div.appendChild(acc);
   }
   return div;
 }
@@ -300,13 +305,13 @@ function pintar(lista){
   if (!pends.length) gp.innerHTML = '<div class="vacio">Nada pendiente 🎉</div>';
   const reg = porHora(lista);
   const gr = $("registro"); gr.innerHTML = "";
-  reg.forEach(s => gr.appendChild(tarjeta(s, false)));
+  reg.forEach(s => gr.appendChild(tarjeta(s, true)));
   if (!reg.length) gr.innerHTML = '<div class="vacio">Todavía no hay servicios.</div>';
   const lf = cliSel ? lista.filter(s => s.cliente === cliSel) : lista;
   const hist = lf.slice().sort((a, b) => String(b.dia) < String(a.dia) ? -1 : 1);
   $("hist-tit").textContent = cliSel ? "Historial de " + cliSel : "Historial";
   const gh = $("historial"); gh.innerHTML = "";
-  hist.forEach(s => gh.appendChild(tarjeta(s, false)));
+  hist.forEach(s => gh.appendChild(tarjeta(s, true)));
   if (!hist.length) gh.innerHTML = '<div class="vacio">Todavía no hay servicios.</div>';
 }
 async function accion(id, cual){
