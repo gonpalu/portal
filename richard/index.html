@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Gonpalu · Apuntar servicio</title>
+<title>Richard · Solicitud de Transportes</title>
 <style>
   :root{ --teal:#2c5a57; --turq:#2fc4b2; --fondo:#13171c; --tarjeta:#1e252d; --borde:#37424e; --texto:#ece7dd; --campo:#222b34; }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--fondo); color:var(--texto); font-size:19px;}
-  header{background:#1a3a5c; color:#fff; padding:12px 16px; font-size:21px; font-weight:700; text-align:center;}
+  header{background:#1a3a5c; color:#fff; padding:14px 16px; font-size:26px; font-weight:700; text-align:center;}
+  header .kick{font-size:16px; font-weight:700; letter-spacing:1px; text-transform:uppercase; opacity:.9; margin-bottom:2px;}
   main{max-width:520px; margin:0 auto; padding:16px;}
   label{display:block; font-weight:600; margin:14px 0 6px; color:#d7dde3;}
   input,textarea,select{width:100%; font-size:20px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); color-scheme:dark; font-family:inherit;}
@@ -32,11 +33,27 @@
   .pill-rech{background:#3d1d1d; color:#e08d8d;}
   .tarjeta.pasada{opacity:.55;}
   .vacio{opacity:.6; text-align:center; padding:10px 0;}
+
+  .mes{margin-top:26px;}
+  .mes-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;}
+  .mes-nav button{background:var(--campo); color:var(--texto); border:2px solid var(--borde); border-radius:12px; font-size:20px; padding:8px 16px; cursor:pointer;}
+  .mes-nav b{font-size:19px; text-transform:capitalize;}
+  #mes-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
+  .mwd{text-align:center; font-size:13px; opacity:.6; font-weight:700; padding:2px 0;}
+  .mdia{background:var(--tarjeta); border:1px solid var(--borde); border-radius:8px; min-height:56px; padding:3px; overflow:hidden;}
+  .mdia.fuera{background:transparent; border:none;}
+  .mdia.hoy{border-color:var(--turq);}
+  .mnum{font-size:13px; opacity:.8; text-align:right; padding-right:2px;}
+  .mchip{font-size:10px; font-weight:700; border-radius:5px; padding:1px 3px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .m-pend{background:#4a3d12; color:#f2d374;}
+  .m-acep{background:#12351f; color:#6fdc9c;}
+  .m-rech{background:#3d1d1d; color:#e08d8d;}
+  .mmas{background:#2c3640; color:var(--texto); text-align:center;}
   .pie{margin:28px 0 40px; text-align:center; opacity:.6; font-size:14px;}
 </style>
 </head>
 <body>
-<header>🚛 Gonpalu · Apuntar servicio</header>
+<header><div class="kick">🚛 Richard</div>Solicitud de Transportes</header>
 <main>
   <label for="servicio">Servicio *</label>
   <select id="servicio">
@@ -63,6 +80,14 @@
     <h2>📋 Mis servicios</h2>
     <button class="btn" id="recargar" style="margin-top:0; padding:12px; font-size:18px;">🔄 Actualizar registro</button>
     <div id="reg-pend"></div>
+    <div class="mes">
+    <div class="mes-nav">
+      <button id="mes-ant" type="button">◀</button>
+      <b id="mes-titulo"></b>
+      <button id="mes-sig" type="button">▶</button>
+    </div>
+    <div id="mes-grid"></div>
+  </div>
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
@@ -98,6 +123,7 @@ async function cargarRegistro(){
     const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(CLAVE) + "&lista=1");
     const j = await r.json();
     if (!j.ok || !j.servicios) throw new Error(j.error || "sin lista");
+    datosServicios = j.servicios; pintarMes();
     const pends = j.servicios.filter(x => x.estado === "pendiente");
     const pasados = j.servicios.filter(x => x.estado !== "pendiente");
     pend.innerHTML = pends.length ? "" : '<div class="vacio">Nada pendiente 🎉</div>';
@@ -109,6 +135,39 @@ async function cargarRegistro(){
     pas.innerHTML = "";
   }
 }
+
+let mesVisto = new Date(); mesVisto.setDate(1);
+let datosServicios = [];
+function diaISO(d){ if (!d) return ""; const s = String(d); const m = s.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; const f = new Date(s); if (isNaN(f)) return ""; return f.getFullYear() + "-" + String(f.getMonth()+1).padStart(2,"0") + "-" + String(f.getDate()).padStart(2,"0"); }
+function pintarMes(){
+  const y = mesVisto.getFullYear(), m = mesVisto.getMonth();
+  $("mes-titulo").textContent = mesVisto.toLocaleDateString("es-ES", { month:"long", year:"numeric" });
+  const porDia = {};
+  datosServicios.forEach(s => { const d = diaISO(s.dia); if (!d) return; (porDia[d] = porDia[d] || []).push(s); });
+  const grid = $("mes-grid"); grid.innerHTML = "";
+  ["L","M","X","J","V","S","D"].forEach(d => { const h = document.createElement("div"); h.className = "mwd"; h.textContent = d; grid.appendChild(h); });
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const diasEnMes = new Date(y, m+1, 0).getDate();
+  for (let i = 0; i < offset; i++){ const e = document.createElement("div"); e.className = "mdia fuera"; grid.appendChild(e); }
+  const hoy = diaISO(new Date().toISOString());
+  for (let d = 1; d <= diasEnMes; d++){
+    const fecha = y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+    const c = document.createElement("div"); c.className = "mdia" + (fecha === hoy ? " hoy" : "");
+    c.innerHTML = '<div class="mnum">' + d + '</div>';
+    const lista = porDia[fecha] || [];
+    lista.slice(0,2).forEach(s => {
+      const ch = document.createElement("div");
+      ch.className = "mchip " + (s.estado === "aceptado" ? "m-acep" : s.estado === "rechazado" ? "m-rech" : "m-pend");
+      ch.textContent = s.origen;
+      c.appendChild(ch);
+    });
+    if (lista.length > 2){ const mas = document.createElement("div"); mas.className = "mchip mmas"; mas.textContent = "+" + (lista.length - 2); c.appendChild(mas); }
+    grid.appendChild(c);
+  }
+}
+$("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
+$("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
+pintarMes();
 $("recargar").onclick = cargarRegistro;
 cargarRegistro();
 $("enviar").onclick = async () => {
