@@ -101,7 +101,8 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v27 · 7 dic 01:40</div>
+    <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
+    <div class="pie">Gonpalu 2026 · Calendario v28 · 7 dic 02:12</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -163,7 +164,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v27 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v28 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -190,10 +191,11 @@
       <div id="g-lista"></div>
       <div id="g-aviso" style="margin-top:10px; font-size:17px;"></div>
     </div>
+    <button class="btn" id="btn-cambiar-clave" type="button" style="background:#2c3640; color:#ece7dd;">🔑 Cambiar clave de entrada</button>
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v27 · 7 dic 01:30</div>
+    <div class="pie">Gonpalu 2026 · Calendario v28 · 7 dic 01:30</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -248,7 +250,9 @@ async function cargar(){
   try {
     const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(clave));
     const j = await r.json();
-    if (!j.ok) { aviso("error", "⚠️ " + (j.error || "No se pudo cargar.")); return; }
+    if (!j.ok) {
+      if (j.error === "Clave no válida") { clave = ""; localStorage.removeItem("gonpalu-portal-clave"); entrar(); $("clave-err").textContent = "La clave guardada ya no vale. Escribe la clave nueva."; return; }
+      aviso("error", "⚠️ " + (j.error || "No se pudo cargar.")); return; }
     datosClientes = j.clientes || null;
     if (j.listas) { aListasSrv = j.listas; aOcultosSrv = j.ocultosTodos || {}; aPintarServicios(); gPintar(); }
     if (j.claves) pwEstados(j.claves);
@@ -388,6 +392,7 @@ PW.forEach(([n,id]) => { $("pw-btn-"+id).onclick = async () => {
   } catch(e) { av.style.color = "#f3b8b8"; av.textContent = "⚠️ Sin conexión. Inténtalo de nuevo."; }
   b.disabled = false; b.textContent = t;
 }; });
+$("btn-cambiar-clave").onclick = () => { clave = ""; localStorage.removeItem("gonpalu-portal-clave"); entrar(); $("clave-err").textContent = ""; };
 $("btn-actualizar-app").onclick = async () => {
   $("btn-actualizar-app").textContent = "⏳ Actualizando…";
   try {
