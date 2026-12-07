@@ -82,6 +82,9 @@
   button, .card, .cw{touch-action:manipulation; -webkit-tap-highlight-color:rgba(46,196,182,.25);}
   .btn:active, .btn-suave:active, .tab:active, .acciones button:active, .clic .card:active, .mes-nav button:active, .modal-caja button:active{transform:scale(0.96); opacity:.8;}
   .btn:active{background:#1f5c55 !important;}
+ .gest-fila{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--tarjeta); border:2px solid var(--borde); border-radius:12px; padding:8px 8px 8px 14px; margin-top:8px; font-size:17px;}
+  .gest-x{flex:none; width:48px; height:48px; border:none; border-radius:12px; background:#3d1d1d; color:#f3b8b8; font-size:22px; cursor:pointer;}
+  .gest-x:active{transform:scale(0.92);}
 </style>
 </head>
 <body ontouchstart="">
@@ -98,7 +101,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v25 · 7 dic 01:26</div>
+    <div class="pie">Gonpalu 2026 · Calendario v26 · 7 dic 01:30</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -160,7 +163,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v25 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v26 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -180,10 +183,17 @@
       <button class="btn" id="pw-btn-loaner" type="button" style="margin-top:10px;">Guardar contraseña</button>
       <div id="pw-aviso" style="margin-top:12px; font-size:17px;"></div>
     </div>
+    <h2>🗂️ Gestionar listas de servicios</h2>
+    <div class="tarjeta info">
+      Elige un cliente y quita con ✕ los servicios guardados que ya no quieras.
+      <select id="g-cliente" style="margin-top:10px;"></select>
+      <div id="g-lista"></div>
+      <div id="g-aviso" style="margin-top:10px; font-size:17px;"></div>
+    </div>
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v25 · 7 dic 01:26</div>
+    <div class="pie">Gonpalu 2026 · Calendario v26 · 7 dic 01:30</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -240,7 +250,7 @@ async function cargar(){
     const j = await r.json();
     if (!j.ok) { aviso("error", "⚠️ " + (j.error || "No se pudo cargar.")); return; }
     datosClientes = j.clientes || null;
-    if (j.listas) { aListasSrv = j.listas; aPintarServicios(); }
+    if (j.listas) { aListasSrv = j.listas; aPintarServicios(); gPintar(); }
     if (j.claves) pwEstados(j.claves);
     pintar(j.servicios || []);
   } catch(e) { aviso("error", "⚠️ Sin conexión. Toca Actualizar registro para reintentar."); }
@@ -305,7 +315,7 @@ $("a-enviar").onclick = async () => {
       aviso("ok", "✅ Servicio apuntado" + ((esOtro && $("a-guardar-serv").checked) ? " y guardado en la lista de " + cliente : "") + ".");
       if (esOtro && $("a-guardar-serv").checked && servicio) aGuardarServicioLocal(cliente, servicio);
       if (!aClientes().includes(cliente)) { const lc = lsGet(A_LS_CLI, []); lc.push(cliente); localStorage.setItem(A_LS_CLI, JSON.stringify(lc)); }
-      $("a-cliente-otro").value = ""; $("a-cli-caja").classList.add("oculto"); aPintarClientes(cliente); $("a-cliente").value = cliente; aPintarServicios();
+      $("a-cliente-otro").value = ""; $("a-cli-caja").classList.add("oculto"); aPintarClientes(cliente); gPintarSel(); $("a-cliente").value = cliente; aPintarServicios();
       $("a-servicio-otro").value = ""; $("a-otro-caja").classList.add("oculto");
       $("a-servicio").value = ""; $("a-notas").value = ""; $("a-cantidad").value = ""; $("a-peso").value = ""; $("a-guardar-serv").checked = false;
       cargar();
@@ -315,6 +325,32 @@ $("a-enviar").onclick = async () => {
   } catch(e) { aviso("error", "⚠️ Sin conexión. Inténtalo de nuevo en un momento."); }
   $("a-enviar").disabled = false; $("a-enviar").textContent = "📨 Apuntar servicio";
 };
+function gClientes(){ return aClientes(); }
+function gPintarSel(){ const sel = $("g-cliente"); const antes = sel.value; sel.innerHTML = '<option value="">Elige el cliente…</option>'; gClientes().forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); }); if ([...sel.options].some(o => o.value === antes)) sel.value = antes; }
+function gPintar(){
+  const box = $("g-lista"); box.innerHTML = ""; const cli = $("g-cliente").value; if (!cli) return;
+  const items = [...new Set((aListasSrv[cli] || []).concat(aServiciosExtra(cli)))];
+  if (!items.length) { box.innerHTML = '<div class="vacio">Sin servicios guardados.</div>'; return; }
+  items.forEach(v => {
+    const f = document.createElement("div"); f.className = "gest-fila";
+    const t = document.createElement("span"); t.textContent = v; f.appendChild(t);
+    const x = document.createElement("button"); x.type = "button"; x.className = "gest-x"; x.textContent = "✕";
+    x.onclick = async () => {
+      if (!confirm("¿Quitar «" + v + "» de la lista de " + cli + "?")) return;
+      const av = $("g-aviso"); x.disabled = true; x.textContent = "⏳";
+      try {
+        const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify({ k: clave, accion: "quitarServicio", cliente: cli, servicio: v }) });
+        const j = await r.json();
+        if (!j.ok) { av.style.color = "#f3b8b8"; av.textContent = j.error === "Clave no válida" ? "⚠️ Aún no está activo: falta actualizar el sistema." : "⚠️ " + (j.error || "No se pudo quitar."); x.disabled = false; x.textContent = "✕"; if ((aListasSrv[cli] || []).includes(v)) return; }
+        else { av.style.color = "#b8f0cf"; av.textContent = "✅ Quitado de la lista de " + cli + "."; if (aListasSrv[cli]) aListasSrv[cli] = aListasSrv[cli].filter(y => y !== v); }
+      } catch(e) { av.style.color = "#f3b8b8"; av.textContent = "⚠️ Sin conexión."; x.disabled = false; x.textContent = "✕"; return; }
+      let todo = lsGet(A_LS_SERV, {}); if (!Array.isArray(todo) && todo[cli]) { todo[cli] = todo[cli].filter(y => y !== v); localStorage.setItem(A_LS_SERV, JSON.stringify(todo)); }
+      aPintarServicios(); gPintar();
+    };
+    f.appendChild(x); box.appendChild(f);
+  });
+}
+gPintarSel(); $("g-cliente").onchange = gPintar;
 const PW = [["Richard","richard"],["BCN New Logistic","bcn"],["Ecomvalue 21","ecom"],["Loaner","loaner"]];
 function pwEstados(c){ PW.forEach(([n,id]) => { $("pw-est-"+id).textContent = c ? (c[n] ? "· ✅ con contraseña" : "· sin contraseña todavía") : ""; }); }
 PW.forEach(([n,id]) => { $("pw-btn-"+id).onclick = async () => {
