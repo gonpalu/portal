@@ -108,7 +108,7 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v9 · 7 dic 01:06</div>
+  <div class="pie">Gonpalu 2026 · v10 · 7 dic 01:15</div>
 </main>
 <script src="../config.js"></script>
 <script>
@@ -117,11 +117,12 @@ const $ = id => document.getElementById(id);
 const SERVICIOS_BASE = [];
 const LS_SERV = "gonpalu-servicios-bcn";
 function serviciosExtra(){ try { return JSON.parse(localStorage.getItem(LS_SERV)) || []; } catch(e){ return []; } }
+let SRV_SERVIDOR = [];
 const OTRO = "__otro__";
 function pintarServicios(){
   const sel = $("servicio"); const antes = sel.value;
   sel.innerHTML = '<option value="">Elige el servicio…</option>';
-  [...new Set(SERVICIOS_BASE.concat(serviciosExtra()))].forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
+  [...new Set(SERVICIOS_BASE.concat(SRV_SERVIDOR, serviciosExtra()))].forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
   const o2 = document.createElement("option"); o2.value = OTRO; o2.textContent = "✏️ Escribir otro servicio…"; sel.appendChild(o2);
   if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
 }
@@ -153,6 +154,7 @@ async function cargarRegistro(){
     const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(CLAVE) + "&lista=1");
     const j = await r.json();
     if (!j.ok || !j.servicios) throw new Error(j.error || "sin lista");
+    if (j.misServicios) { SRV_SERVIDOR = j.misServicios; pintarServicios(); }
     datosServicios = j.servicios; datosOcupados = j.ocupados || []; pintarMes();
     const pends = j.servicios.filter(x => x.estado === "pendiente");
     const pasados = j.servicios.filter(x => x.estado !== "pendiente");
