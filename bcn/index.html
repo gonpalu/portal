@@ -128,7 +128,8 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v15 · 7 dic 01:40</div>
+  <button class="gest-btn" id="salir" type="button" style="margin:18px auto 0;">Salir</button>
+  <div class="pie">Gonpalu 2026 · v16 · 7 dic 02:16</div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
   <div class="modal-caja">
@@ -287,6 +288,7 @@ function pintarGestion(){
   const n = document.createElement("div"); n.className = "gest-nota"; n.textContent = "Quitar solo lo quita de tu desplegable."; box.appendChild(n);
   if (ocultosLocal().length) { const b = document.createElement("button"); b.type = "button"; b.className = "gest-btn"; b.style.marginLeft = "0"; b.textContent = "Volver a mostrar los quitados"; b.onclick = () => { localStorage.removeItem(LS_OCULT); pintarServicios(); pintarGestion(); }; box.appendChild(b); }
 }
+$("salir").onclick = () => { localStorage.removeItem(LSP); CLAVE = ""; $("pass").value = ""; mostrarPuerta(""); };
 $("gest-btn").onclick = () => { const c = $("gest-caja"); c.classList.toggle("oculto"); if (!c.classList.contains("oculto")) pintarGestion(); };
 $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
