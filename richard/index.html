@@ -20,7 +20,10 @@
   select{appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--texto) 50%),linear-gradient(135deg,var(--texto) 50%,transparent 50%); background-position:calc(100% - 21px) 50%,calc(100% - 14px) 50%; background-size:7px 7px; background-repeat:no-repeat;}
   .opcional{display:flex; gap:10px;}
   .chk{display:flex; align-items:center; gap:10px; font-size:16px; margin-top:10px; font-weight:400; color:var(--suave);}
-  .chk input{width:22px; height:22px; min-height:0; flex:none;}
+  .chk input{width:26px; height:26px; min-height:0; flex:none; border-radius:7px; padding:0; position:relative;}
+  .chk input:checked{background:#2fc4b2; border-color:#2fc4b2;}
+  .chk input:checked::after{content:"✓"; position:absolute; inset:0; color:#13171c; font-size:20px; font-weight:800; line-height:22px; text-align:center;}
+  .chk{cursor:pointer;}
   .oculto{display:none !important;}
   button, .card, .cw{touch-action:manipulation; -webkit-tap-highlight-color:rgba(46,196,182,.25);}
   .btn:active, .btn-suave:active, .tab:active, .acciones button:active, .clic .card:active, .mes-nav button:active, .modal-caja button:active{transform:scale(0.96); opacity:.8;}
@@ -105,7 +108,7 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v16 · 7 dic 00:54</div>
+  <div class="pie">Gonpalu 2026 · v17 · 7 dic 01:05</div>
 </main>
 <script src="../config.js"></script>
 <script>
@@ -123,7 +126,7 @@ function pintarServicios(){
   if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
 }
 pintarServicios();
-$("servicio").onchange = () => { $("otro-caja").classList.toggle("oculto", $("servicio").value !== OTRO); };
+$("servicio").onchange = () => { const o = $("servicio").value === OTRO; $("otro-caja").classList.toggle("oculto", !o); if (o) { $("notas").value = ""; $("servicio-otro").value = ""; setTimeout(() => $("servicio-otro").focus(), 50); } };
 { const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset()); $("dia").value = ahora.toISOString().slice(0,16); }
 function aviso(cls, txt){ const e = $("estado"); e.className = cls; e.textContent = txt; }
 function fmtDia(d){ try { let f = new Date(String(d).replace(" ", "T")); if (isNaN(f)) f = new Date(d + "T12:00:00"); if (isNaN(f)) return d; let t = f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" }); if (/\d{1,2}:\d{2}/.test(String(d))) t += " · " + String(f.getHours()).padStart(2,"0") + ":" + String(f.getMinutes()).padStart(2,"0"); return t; } catch(e){ return d; } }
