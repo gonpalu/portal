@@ -70,6 +70,12 @@
   .modal-caja .mtxt{overflow-y:auto; white-space:pre-wrap; line-height:1.5; margin-bottom:16px; font-size:18px;}
   .modal-caja .mbtn{width:100%; padding:14px; font-size:18px; font-weight:700; border:none; border-radius:12px; cursor:pointer; background:#2c3640; color:#ece7dd;}
   .mdia.con{cursor:pointer;}
+  .gest-btn{width:100%; margin-top:12px; padding:12px; font-size:17px; font-weight:600; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); cursor:pointer;}
+  .gest-btn:active{transform:scale(0.96); opacity:.8;}
+  .gest-fila{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--tarjeta); border:2px solid var(--borde); border-radius:12px; padding:8px 8px 8px 14px; margin-top:8px; font-size:17px;}
+  .gest-x{flex:none; width:48px; height:48px; border:none; border-radius:12px; background:#3d1d1d; color:#f3b8b8; font-size:22px; cursor:pointer;}
+  .gest-x:active{transform:scale(0.92);}
+  .gest-nota{opacity:.7; font-size:15px; margin-top:8px;}
 </style>
 </head>
 <body ontouchstart="">
@@ -88,6 +94,8 @@
     <input id="servicio-otro" placeholder="Escribe el servicio…" autocomplete="off" style="margin-top:10px;">
     <label class="chk"><input type="checkbox" id="guardar-serv"> Guardar este servicio en mi lista</label>
   </div>
+  <button class="gest-btn" id="gest-btn" type="button">⚙️ Gestionar mis servicios</button>
+  <div id="gest-caja" class="oculto"><div id="gest-lista"></div></div>
   <label for="dia">Día y hora *</label>
   <input type="datetime-local" id="dia">
   <label>Palets * y peso (opcional)</label>
@@ -114,7 +122,7 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v20 · 7 dic 01:22</div>
+  <div class="pie">Gonpalu 2026 · v21 · 7 dic 01:30</div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
   <div class="modal-caja">
@@ -167,7 +175,7 @@ async function cargarRegistro(){
     const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(CLAVE) + "&lista=1");
     const j = await r.json();
     if (!j.ok || !j.servicios) throw new Error(j.error || "sin lista");
-    if (j.misServicios) { SRV_SERVIDOR = j.misServicios; pintarServicios(); }
+    if (j.misServicios) { SRV_SERVIDOR = j.misServicios; pintarServicios(); if (!$("gest-caja").classList.contains("oculto")) pintarGestion(); }
     datosServicios = j.servicios; datosOcupados = j.ocupados || []; pintarMes();
     const pends = j.servicios.filter(x => x.estado === "pendiente");
     const pasados = j.servicios.filter(x => x.estado !== "pendiente");
@@ -239,6 +247,33 @@ function abrirDia(fecha, lista, ocup){
 }
 $("modal-cerrar").onclick = () => $("modal-dia").classList.add("oculto");
 $("modal-dia").onclick = (e) => { if (e.target === $("modal-dia")) $("modal-dia").classList.add("oculto"); };
+function pintarGestion(){
+  const box = $("gest-lista"); box.innerHTML = "";
+  const items = [...new Set(SRV_SERVIDOR.concat(serviciosExtra()))].filter(v => !SERVICIOS_BASE.includes(v));
+  if (!items.length) { box.innerHTML = '<div class="gest-nota">No tienes servicios guardados todavía.</div>'; return; }
+  items.forEach(v => {
+    const f = document.createElement("div"); f.className = "gest-fila";
+    const t = document.createElement("span"); t.textContent = v; f.appendChild(t);
+    const x = document.createElement("button"); x.type = "button"; x.className = "gest-x"; x.textContent = "✕"; x.setAttribute("aria-label", "Quitar " + v);
+    x.onclick = async () => {
+      if (!confirm("¿Quitar «" + v + "» de tu lista?")) return;
+      x.disabled = true; x.textContent = "⏳";
+      if (SRV_SERVIDOR.includes(v)) {
+        try {
+          const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify({ k: CLAVE, accion: "quitarServicio", servicio: v }) });
+          const j = await r.json();
+          if (!j.ok) { aviso("error", j.error === "Clave no válida" ? "⚠️ Aún no está activo: falta actualizar el sistema." : "⚠️ No se pudo quitar: " + (j.error || "error")); x.disabled = false; x.textContent = "✕"; return; }
+        } catch(e) { aviso("error", "⚠️ Sin conexión. Inténtalo de nuevo."); x.disabled = false; x.textContent = "✕"; return; }
+        SRV_SERVIDOR = SRV_SERVIDOR.filter(y => y !== v);
+      }
+      localStorage.setItem(LS_SERV, JSON.stringify(serviciosExtra().filter(y => y !== v)));
+      pintarServicios(); pintarGestion();
+    };
+    f.appendChild(x); box.appendChild(f);
+  });
+  const n = document.createElement("div"); n.className = "gest-nota"; n.textContent = "Solo se quitan los servicios que guardaste tú."; box.appendChild(n);
+}
+$("gest-btn").onclick = () => { const c = $("gest-caja"); c.classList.toggle("oculto"); if (!c.classList.contains("oculto")) pintarGestion(); };
 $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
 pintarMes();
