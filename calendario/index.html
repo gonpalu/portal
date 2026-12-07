@@ -101,7 +101,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v26 · 7 dic 01:30</div>
+    <div class="pie">Gonpalu 2026 · Calendario v27 · 7 dic 01:40</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -163,7 +163,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v26 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v27 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -193,7 +193,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v26 · 7 dic 01:30</div>
+    <div class="pie">Gonpalu 2026 · Calendario v27 · 7 dic 01:30</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -250,7 +250,7 @@ async function cargar(){
     const j = await r.json();
     if (!j.ok) { aviso("error", "⚠️ " + (j.error || "No se pudo cargar.")); return; }
     datosClientes = j.clientes || null;
-    if (j.listas) { aListasSrv = j.listas; aPintarServicios(); gPintar(); }
+    if (j.listas) { aListasSrv = j.listas; aOcultosSrv = j.ocultosTodos || {}; aPintarServicios(); gPintar(); }
     if (j.claves) pwEstados(j.claves);
     pintar(j.servicios || []);
   } catch(e) { aviso("error", "⚠️ Sin conexión. Toca Actualizar registro para reintentar."); }
@@ -269,6 +269,7 @@ const A_BASE = { "Richard": ["Pellets para Tienda", "Mercancía para Taracena", 
 const A_LS_SERV = "gonpalu-servicios-app";
 const A_LS_CLI = "gonpalu-clientes-app";
 let aListasSrv = {};
+let aOcultosSrv = {};
 function lsGet(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } }
 function aServiciosExtra(cli){ const todo = lsGet(A_LS_SERV, {}); return Array.isArray(todo) ? [] : (todo[cli] || []); }
 function aGuardarServicioLocal(cli, sv){ let todo = lsGet(A_LS_SERV, {}); if (Array.isArray(todo)) todo = {}; todo[cli] = todo[cli] || []; if (!todo[cli].includes(sv)) todo[cli].push(sv); localStorage.setItem(A_LS_SERV, JSON.stringify(todo)); }
@@ -285,7 +286,7 @@ function aClienteActual(){ const v = $("a-cliente").value; return v === A_OTRO ?
 function aPintarServicios(){
   const sel = $("a-servicio"); const antes = sel.value; const cli = aClienteActual();
   sel.innerHTML = '<option value="">Elige el servicio…</option>';
-  [...new Set((A_BASE[cli] || []).concat(aListasSrv[cli] || [], aServiciosExtra(cli)))].forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
+  [...new Set((A_BASE[cli] || []).concat(aListasSrv[cli] || [], aServiciosExtra(cli)))].filter(v => !(aOcultosSrv[cli] || []).includes(v)).forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
   const o2 = document.createElement("option"); o2.value = A_OTRO; o2.textContent = "✏️ Escribir otro servicio…"; sel.appendChild(o2);
   if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
 }
@@ -327,28 +328,49 @@ $("a-enviar").onclick = async () => {
 };
 function gClientes(){ return aClientes(); }
 function gPintarSel(){ const sel = $("g-cliente"); const antes = sel.value; sel.innerHTML = '<option value="">Elige el cliente…</option>'; gClientes().forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); }); if ([...sel.options].some(o => o.value === antes)) sel.value = antes; }
+async function gPost(cuerpo){ const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify(Object.assign({ k: clave }, cuerpo)) }); return r.json(); }
 function gPintar(){
   const box = $("g-lista"); box.innerHTML = ""; const cli = $("g-cliente").value; if (!cli) return;
-  const items = [...new Set((aListasSrv[cli] || []).concat(aServiciosExtra(cli)))];
-  if (!items.length) { box.innerHTML = '<div class="vacio">Sin servicios guardados.</div>'; return; }
+  const ocu = aOcultosSrv[cli] || [];
+  const items = [...new Set((A_BASE[cli] || []).concat(aListasSrv[cli] || [], aServiciosExtra(cli)))].filter(v => !ocu.includes(v));
+  const av = $("g-aviso");
+  const fallo = (j) => { av.style.color = "#f3b8b8"; av.textContent = j.error === "Clave no válida" ? "⚠️ Aún no está activo: falta actualizar el sistema." : "⚠️ " + (j.error || "No se pudo."); };
+  if (!items.length) box.innerHTML = '<div class="vacio">Sin servicios en la lista.</div>';
   items.forEach(v => {
     const f = document.createElement("div"); f.className = "gest-fila";
     const t = document.createElement("span"); t.textContent = v; f.appendChild(t);
     const x = document.createElement("button"); x.type = "button"; x.className = "gest-x"; x.textContent = "✕";
     x.onclick = async () => {
       if (!confirm("¿Quitar «" + v + "» de la lista de " + cli + "?")) return;
-      const av = $("g-aviso"); x.disabled = true; x.textContent = "⏳";
+      x.disabled = true; x.textContent = "⏳";
       try {
-        const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify({ k: clave, accion: "quitarServicio", cliente: cli, servicio: v }) });
-        const j = await r.json();
-        if (!j.ok) { av.style.color = "#f3b8b8"; av.textContent = j.error === "Clave no válida" ? "⚠️ Aún no está activo: falta actualizar el sistema." : "⚠️ " + (j.error || "No se pudo quitar."); x.disabled = false; x.textContent = "✕"; if ((aListasSrv[cli] || []).includes(v)) return; }
-        else { av.style.color = "#b8f0cf"; av.textContent = "✅ Quitado de la lista de " + cli + "."; if (aListasSrv[cli]) aListasSrv[cli] = aListasSrv[cli].filter(y => y !== v); }
+        const esBase = (A_BASE[cli] || []).includes(v);
+        const j = await gPost({ accion: esBase ? "ocultarServicio" : "quitarServicio", cliente: cli, servicio: v });
+        if (!j.ok) { fallo(j); x.disabled = false; x.textContent = "✕"; return; }
+        av.style.color = "#b8f0cf"; av.textContent = "✅ Quitado de la lista de " + cli + ".";
+        if (esBase) { aOcultosSrv[cli] = (aOcultosSrv[cli] || []).concat(v); }
+        if (aListasSrv[cli]) aListasSrv[cli] = aListasSrv[cli].filter(y => y !== v);
+        let todo = lsGet(A_LS_SERV, {}); if (!Array.isArray(todo) && todo[cli]) { todo[cli] = todo[cli].filter(y => y !== v); localStorage.setItem(A_LS_SERV, JSON.stringify(todo)); }
       } catch(e) { av.style.color = "#f3b8b8"; av.textContent = "⚠️ Sin conexión."; x.disabled = false; x.textContent = "✕"; return; }
-      let todo = lsGet(A_LS_SERV, {}); if (!Array.isArray(todo) && todo[cli]) { todo[cli] = todo[cli].filter(y => y !== v); localStorage.setItem(A_LS_SERV, JSON.stringify(todo)); }
       aPintarServicios(); gPintar();
     };
     f.appendChild(x); box.appendChild(f);
   });
+  if (ocu.length) {
+    const h = document.createElement("div"); h.className = "gest-nota"; h.textContent = "Quitados (toca ↩ para volver a ponerlos):"; box.appendChild(h);
+    ocu.forEach(v => {
+      const f = document.createElement("div"); f.className = "gest-fila"; f.style.opacity = ".6";
+      const t = document.createElement("span"); t.textContent = v; f.appendChild(t);
+      const x = document.createElement("button"); x.type = "button"; x.className = "gest-x"; x.style.background = "#2c3640"; x.style.color = "#ece7dd"; x.textContent = "↩";
+      x.onclick = async () => {
+        x.disabled = true; x.textContent = "⏳";
+        try { const j = await gPost({ accion: "mostrarServicio", cliente: cli, servicio: v }); if (!j.ok) { fallo(j); x.disabled = false; x.textContent = "↩"; return; } aOcultosSrv[cli] = (aOcultosSrv[cli] || []).filter(y => y !== v); }
+        catch(e) { av.style.color = "#f3b8b8"; av.textContent = "⚠️ Sin conexión."; x.disabled = false; x.textContent = "↩"; return; }
+        aPintarServicios(); gPintar();
+      };
+      f.appendChild(x); box.appendChild(f);
+    });
+  }
 }
 gPintarSel(); $("g-cliente").onchange = gPintar;
 const PW = [["Richard","richard"],["BCN New Logistic","bcn"],["Ecomvalue 21","ecom"],["Loaner","loaner"]];
