@@ -80,14 +80,20 @@
 </head>
 <body ontouchstart="">
 <header>
-  <img src="logo.jpg" alt="Logo Gonpalu" class="logo">
+  <img src="../richard/logo.jpg" alt="Logo Gonpalu" class="logo">
   <div class="htxt">
     <div>Gonpalu Transportes</div>
     <div>Solicitud de servicios</div>
     <div>Richard</div>
   </div>
 </header>
-<main>
+<div id="puerta" class="oculto" style="max-width:520px; margin:0 auto; padding:16px;">
+  <label for="pass">Contraseña</label>
+  <input type="password" id="pass" placeholder="Escribe tu contraseña" autocomplete="current-password">
+  <button class="btn" id="entrar" type="button">Entrar</button>
+  <div id="pass-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
+</div>
+<main id="app-main">
   <label for="servicio">Servicio *</label>
   <select id="servicio"></select>
   <div id="otro-caja" class="oculto">
@@ -122,7 +128,7 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v23 · 7 dic 01:40</div>
+  <div class="pie">Gonpalu 2026 · v24 · 7 dic 01:40</div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
   <div class="modal-caja">
@@ -133,7 +139,8 @@
 </div>
 <script src="../config.js"></script>
 <script>
-const CLAVE = "rich-25a12ccd";
+const LSP = "gonpalu-pass-richard";
+let CLAVE = localStorage.getItem(LSP) || "";
 const $ = id => document.getElementById(id);
 const SERVICIOS_BASE = ["Pellets para Tienda", "Mercancía para Taracena", "Mercancía para Tienda", "Entrega Pesado", "Entrega Ligero"];
 const LS_SERV = "gonpalu-servicios-richard";
@@ -187,6 +194,7 @@ async function cargarRegistro(){
     pas.innerHTML = pasados.length ? "" : '<div class="vacio">Sin historial todavía.</div>';
     pasados.forEach(x => pas.appendChild(tarjeta(x, true)));
   } catch(e) {
+    if (String(e.message) === "Clave no válida") { localStorage.removeItem(LSP); CLAVE = ""; mostrarPuerta("La contraseña ya no vale. Escríbela otra vez."); return; }
     pend.innerHTML = '<div class="vacio">El registro estará disponible en cuanto Gonzalo actualice el sistema.</div>';
     pas.innerHTML = "";
   }
@@ -283,8 +291,20 @@ $("gest-btn").onclick = () => { const c = $("gest-caja"); c.classList.toggle("oc
 $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
 pintarMes();
+function mostrarPuerta(msg){ $("puerta").classList.remove("oculto"); $("app-main").classList.add("oculto"); $("pass-err").textContent = msg || ""; }
+function mostrarApp(){ $("puerta").classList.add("oculto"); $("app-main").classList.remove("oculto"); }
+$("entrar").onclick = async () => {
+  const p = $("pass").value.trim(); if (!p) { $("pass-err").textContent = "Escribe la contraseña."; return; }
+  const b = $("entrar"); b.disabled = true; b.textContent = "⏳ Comprobando…"; $("pass-err").textContent = "";
+  try {
+    const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(p) + "&lista=1"); const j = await r.json();
+    if (j.ok) { CLAVE = p; localStorage.setItem(LSP, p); $("pass").value = ""; mostrarApp(); cargarRegistro(); }
+    else $("pass-err").textContent = "Contraseña incorrecta, o Gonzalo aún no la ha creado.";
+  } catch(e) { $("pass-err").textContent = "Sin conexión. Inténtalo de nuevo."; }
+  b.disabled = false; b.textContent = "Entrar";
+};
 $("recargar").onclick = async () => { const b = $("recargar"); const t = b.textContent; b.textContent = "⏳ Actualizando…"; try { await cargarRegistro(); } finally { b.textContent = t; } };
-cargarRegistro();
+if (!CLAVE) mostrarPuerta(); else cargarRegistro();
 $("enviar").onclick = async () => {
   const esOtro = $("servicio").value === OTRO;
   const servicio = esOtro ? $("servicio-otro").value.trim() : $("servicio").value;
@@ -308,6 +328,7 @@ $("enviar").onclick = async () => {
       $("guardar-serv").checked = false; $("servicio-otro").value = ""; $("otro-caja").classList.add("oculto");
       $("servicio").value = ""; $("notas").value = ""; $("cantidad").value = ""; $("peso").value = "";
       cargarRegistro(); }
+    else if (j.error === "Clave no válida") { localStorage.removeItem(LSP); CLAVE = ""; mostrarPuerta("La contraseña ya no vale. Escríbela otra vez."); }
     else aviso("error", "⚠️ No se pudo apuntar: " + (j.error || "error") + ". Avisa a Gonzalo.");
   } catch(e) { aviso("error", "⚠️ Sin conexión. Inténtalo de nuevo en un momento."); }
   $("enviar").disabled = false; $("enviar").textContent = "📨 Apuntar servicio";
