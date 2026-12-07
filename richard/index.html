@@ -122,7 +122,7 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v22 · 7 dic 01:36</div>
+  <div class="pie">Gonpalu 2026 · v23 · 7 dic 01:40</div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
   <div class="modal-caja">
@@ -139,11 +139,14 @@ const SERVICIOS_BASE = ["Pellets para Tienda", "Mercancía para Taracena", "Merc
 const LS_SERV = "gonpalu-servicios-richard";
 function serviciosExtra(){ try { return JSON.parse(localStorage.getItem(LS_SERV)) || []; } catch(e){ return []; } }
 let SRV_SERVIDOR = [];
+let SRV_OCULTOS = [];
+const LS_OCULT = LS_SERV + "-ocultos";
+function ocultosLocal(){ try { return JSON.parse(localStorage.getItem(LS_OCULT)) || []; } catch(e){ return []; } }
 const OTRO = "__otro__";
 function pintarServicios(){
   const sel = $("servicio"); const antes = sel.value;
   sel.innerHTML = '<option value="">Elige el servicio…</option>';
-  [...new Set(SERVICIOS_BASE.concat(SRV_SERVIDOR, serviciosExtra()))].forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
+  [...new Set(SERVICIOS_BASE.concat(SRV_SERVIDOR, serviciosExtra()))].filter(v => !SRV_OCULTOS.includes(v) && !ocultosLocal().includes(v)).forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
   const o2 = document.createElement("option"); o2.value = OTRO; o2.textContent = "✏️ Escribir otro servicio…"; sel.appendChild(o2);
   if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
 }
@@ -175,7 +178,7 @@ async function cargarRegistro(){
     const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(CLAVE) + "&lista=1");
     const j = await r.json();
     if (!j.ok || !j.servicios) throw new Error(j.error || "sin lista");
-    if (j.misServicios) { SRV_SERVIDOR = j.misServicios; pintarServicios(); if (!$("gest-caja").classList.contains("oculto")) pintarGestion(); }
+    if (j.misServicios) { SRV_SERVIDOR = j.misServicios; SRV_OCULTOS = j.ocultos || []; pintarServicios(); if (!$("gest-caja").classList.contains("oculto")) pintarGestion(); }
     datosServicios = j.servicios; datosOcupados = j.ocupados || []; pintarMes();
     const pends = j.servicios.filter(x => x.estado === "pendiente");
     const pasados = j.servicios.filter(x => x.estado !== "pendiente");
@@ -249,14 +252,16 @@ $("modal-cerrar").onclick = () => $("modal-dia").classList.add("oculto");
 $("modal-dia").onclick = (e) => { if (e.target === $("modal-dia")) $("modal-dia").classList.add("oculto"); };
 function pintarGestion(){
   const box = $("gest-lista"); box.innerHTML = "";
-  const items = [...new Set(SRV_SERVIDOR.concat(serviciosExtra()))].filter(v => !SERVICIOS_BASE.includes(v));
-  if (!items.length) { box.innerHTML = '<div class="gest-nota">No tienes servicios guardados todavía.</div>'; return; }
+  const items = [...new Set(SERVICIOS_BASE.concat(SRV_SERVIDOR, serviciosExtra()))].filter(v => !SRV_OCULTOS.includes(v) && !ocultosLocal().includes(v));
+  if (!items.length) { box.innerHTML = '<div class="gest-nota">No hay servicios en tu lista.</div>'; }
   items.forEach(v => {
     const f = document.createElement("div"); f.className = "gest-fila";
     const t = document.createElement("span"); t.textContent = v; f.appendChild(t);
     const x = document.createElement("button"); x.type = "button"; x.className = "gest-x"; x.textContent = "✕"; x.setAttribute("aria-label", "Quitar " + v);
     x.onclick = async () => {
+      const esBase = SERVICIOS_BASE.includes(v) && !SRV_SERVIDOR.includes(v) && !serviciosExtra().includes(v);
       if (!confirm("¿Quitar «" + v + "» de tu lista?")) return;
+      if (esBase) { const o = ocultosLocal(); o.push(v); localStorage.setItem(LS_OCULT, JSON.stringify(o)); pintarServicios(); pintarGestion(); return; }
       x.disabled = true; x.textContent = "⏳";
       if (SRV_SERVIDOR.includes(v)) {
         try {
@@ -271,7 +276,8 @@ function pintarGestion(){
     };
     f.appendChild(x); box.appendChild(f);
   });
-  const n = document.createElement("div"); n.className = "gest-nota"; n.textContent = "Solo se quitan los servicios que guardaste tú."; box.appendChild(n);
+  const n = document.createElement("div"); n.className = "gest-nota"; n.textContent = "Quitar solo lo quita de tu desplegable."; box.appendChild(n);
+  if (ocultosLocal().length) { const b = document.createElement("button"); b.type = "button"; b.className = "gest-btn"; b.style.marginLeft = "0"; b.textContent = "Volver a mostrar los quitados"; b.onclick = () => { localStorage.removeItem(LS_OCULT); pintarServicios(); pintarGestion(); }; box.appendChild(b); }
 }
 $("gest-btn").onclick = () => { const c = $("gest-caja"); c.classList.toggle("oculto"); if (!c.classList.contains("oculto")) pintarGestion(); };
 $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
