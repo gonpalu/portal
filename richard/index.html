@@ -108,13 +108,13 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v17 · 7 dic 01:05</div>
+  <div class="pie">Gonpalu 2026 · v18 · 7 dic 01:06</div>
 </main>
 <script src="../config.js"></script>
 <script>
 const CLAVE = "rich-25a12ccd";
 const $ = id => document.getElementById(id);
-const SERVICIOS_BASE = ["Pellets para Tienda", "Mercancía para Taracena", "Mercancía para Tienda", "Entrega Pesado", "Entrega Ligero", "Otro (especificar en notas)"];
+const SERVICIOS_BASE = ["Pellets para Tienda", "Mercancía para Taracena", "Mercancía para Tienda", "Entrega Pesado", "Entrega Ligero"];
 const LS_SERV = "gonpalu-servicios-richard";
 function serviciosExtra(){ try { return JSON.parse(localStorage.getItem(LS_SERV)) || []; } catch(e){ return []; } }
 const OTRO = "__otro__";
