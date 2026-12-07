@@ -1,2 +1,2 @@
-/* Portal Gonpalu - configuración común (v1) */
-const PORTAL_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxAZDViajIUoQnSaiQ8lQNVkMkhfM9k25Aymj8R1lEdE6tvc-QPr2n4D7XhX2A3lDzRVQ/exec";
+/* Portal Gonpalu - configuración común (v2) */
+const PORTAL_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzoleSPRTtuhALPL0bNA7gfrG4c2GFbaHWEr6JpclDyARDmIj12DqJiB_l42N_rw2Zjkg/exec";
