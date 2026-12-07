@@ -67,7 +67,10 @@
   .clic .card .cw{display:inline-block; font-size:15px; font-weight:700; color:var(--turq); padding:6px 10px; border:1px solid var(--turq); border-radius:10px; text-decoration:none; flex:none;}
   .opcional{display:flex; gap:10px;} .opcional > div{flex:1;}
   .chk{display:flex; align-items:center; gap:10px; font-size:16px; margin-top:10px; font-weight:400; color:var(--suave);}
-  .chk input{width:22px; height:22px; min-height:0; flex:none;}
+  .chk input{width:26px; height:26px; min-height:0; flex:none; border-radius:7px; padding:0; position:relative;}
+  .chk input:checked{background:#2fc4b2; border-color:#2fc4b2;}
+  .chk input:checked::after{content:"✓"; position:absolute; inset:0; color:#13171c; font-size:20px; font-weight:800; line-height:22px; text-align:center;}
+  .chk{cursor:pointer;}
   textarea{width:100%; min-width:0; max-width:100%; box-sizing:border-box; -webkit-appearance:none; appearance:none; font-size:17px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); font-family:inherit;}
   label{display:block; margin-top:14px; font-weight:700; font-size:17px;}
   .modal-fondo{position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:200; display:flex; align-items:center; justify-content:center; padding:20px;}
@@ -95,7 +98,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v22 · 7 dic 00:54</div>
+    <div class="pie">Gonpalu 2026 · Calendario v23 · 7 dic 01:12</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -128,6 +131,11 @@
   </div>
   <div id="sec-apu" class="oculto">
     <h2>Apuntar servicio</h2>
+    <label for="a-cliente">Cliente *</label>
+    <select id="a-cliente"></select>
+    <div id="a-cli-caja" class="oculto">
+      <input id="a-cliente-otro" placeholder="Nombre del cliente…" autocomplete="off" style="margin-top:10px;">
+    </div>
     <label for="a-servicio">Servicio *</label>
     <select id="a-servicio"></select>
     <div id="a-otro-caja" class="oculto">
@@ -152,13 +160,13 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente, el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v22 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v23 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v22 · 7 dic 00:54</div>
+    <div class="pie">Gonpalu 2026 · Calendario v23 · 7 dic 01:12</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -215,6 +223,7 @@ async function cargar(){
     const j = await r.json();
     if (!j.ok) { aviso("error", "⚠️ " + (j.error || "No se pudo cargar.")); return; }
     datosClientes = j.clientes || null;
+    if (j.listas) { aListasSrv = j.listas; aPintarServicios(); }
     pintar(j.servicios || []);
   } catch(e) { aviso("error", "⚠️ Sin conexión. Toca Actualizar registro para reintentar."); }
 }
@@ -228,29 +237,46 @@ $("tab-cal").onclick = () => pestana("cal");
 $("tab-cli").onclick = () => pestana("cli");
 $("tab-apu").onclick = () => pestana("apu");
 $("tab-aj").onclick = () => pestana("aj");
-const A_SERVICIOS_BASE = [];
+const A_BASE = { "Richard": ["Pellets para Tienda", "Mercancía para Taracena", "Mercancía para Tienda", "Entrega Pesado", "Entrega Ligero"], "BCN New Logistic": [] };
 const A_LS_SERV = "gonpalu-servicios-app";
-function aServiciosExtra(){ try { return JSON.parse(localStorage.getItem(A_LS_SERV)) || []; } catch(e){ return []; } }
+const A_LS_CLI = "gonpalu-clientes-app";
+let aListasSrv = {};
+function lsGet(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } }
+function aServiciosExtra(cli){ const todo = lsGet(A_LS_SERV, {}); return Array.isArray(todo) ? [] : (todo[cli] || []); }
+function aGuardarServicioLocal(cli, sv){ let todo = lsGet(A_LS_SERV, {}); if (Array.isArray(todo)) todo = {}; todo[cli] = todo[cli] || []; if (!todo[cli].includes(sv)) todo[cli].push(sv); localStorage.setItem(A_LS_SERV, JSON.stringify(todo)); }
 const A_OTRO = "__otro__";
+function aClientes(){ return [...new Set(["Richard", "BCN New Logistic"].concat(lsGet(A_LS_CLI, [])))]; }
+function aPintarClientes(sel0){
+  const sel = $("a-cliente"); const antes = sel0 || sel.value;
+  sel.innerHTML = '<option value="">Elige el cliente…</option>';
+  aClientes().forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
+  const o2 = document.createElement("option"); o2.value = A_OTRO; o2.textContent = "✏️ Escribir otro cliente…"; sel.appendChild(o2);
+  if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
+}
+function aClienteActual(){ const v = $("a-cliente").value; return v === A_OTRO ? $("a-cliente-otro").value.trim() : v; }
 function aPintarServicios(){
-  const sel = $("a-servicio"); const antes = sel.value;
+  const sel = $("a-servicio"); const antes = sel.value; const cli = aClienteActual();
   sel.innerHTML = '<option value="">Elige el servicio…</option>';
-  [...new Set(A_SERVICIOS_BASE.concat(aServiciosExtra()))].forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
+  [...new Set((A_BASE[cli] || []).concat(aListasSrv[cli] || [], aServiciosExtra(cli)))].forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
   const o2 = document.createElement("option"); o2.value = A_OTRO; o2.textContent = "✏️ Escribir otro servicio…"; sel.appendChild(o2);
   if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
 }
-aPintarServicios();
-$("a-servicio").onchange = () => { $("a-otro-caja").classList.toggle("oculto", $("a-servicio").value !== A_OTRO); };
+aPintarClientes(); aPintarServicios();
+$("a-cliente").onchange = () => { const o = $("a-cliente").value === A_OTRO; $("a-cli-caja").classList.toggle("oculto", !o); if (o) { $("a-cliente-otro").value = ""; setTimeout(() => $("a-cliente-otro").focus(), 50); } $("a-servicio").value = ""; $("a-otro-caja").classList.add("oculto"); aPintarServicios(); };
+$("a-cliente-otro").oninput = aPintarServicios;
+$("a-servicio").onchange = () => { const o = $("a-servicio").value === A_OTRO; $("a-otro-caja").classList.toggle("oculto", !o); if (o) { $("a-notas").value = ""; $("a-servicio-otro").value = ""; setTimeout(() => $("a-servicio-otro").focus(), 50); } };
 { const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset()); $("a-dia").value = ahora.toISOString().slice(0,16); }
 $("a-enviar").onclick = async () => {
   const esOtro = $("a-servicio").value === A_OTRO;
   const servicio = esOtro ? $("a-servicio-otro").value.trim() : $("a-servicio").value;
+  const cliente = aClienteActual();
   const notas = $("a-notas").value.trim();
+  if (!cliente) { aviso("error", $("a-cliente").value === A_OTRO ? "⚠️ Escribe el nombre del cliente." : "⚠️ Elige el cliente."); return; }
   const cantidad = $("a-cantidad").value;
   if (!servicio) { aviso("error", esOtro ? "⚠️ Escribe el servicio." : "⚠️ Elige el servicio."); return; }
   if (!$("a-dia").value) { aviso("error", "⚠️ Falta el día y la hora del servicio."); return; }
   if (!cantidad) { aviso("error", "⚠️ Faltan los palets."); return; }
-  const datos = { k: clave, cliente: "Gonpalu", dia: $("a-dia").value.replace("T", " "),
+  const datos = { k: clave, cliente: cliente, dia: $("a-dia").value.replace("T", " "),
     origen: servicio, destino: "—", cantidad: cantidad, tipo: "", peso: $("a-peso").value,
     notas: notas, guardarServicio: (esOtro && $("a-guardar-serv").checked) ? servicio : "" };
   $("a-enviar").disabled = true; $("a-enviar").textContent = "⏳ Apuntando…";
@@ -258,10 +284,10 @@ $("a-enviar").onclick = async () => {
     const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify(datos) });
     const j = await r.json();
     if (j.ok) {
-      aviso("ok", "✅ Servicio apuntado" + ((esOtro && $("a-guardar-serv").checked) ? " y guardado en tu lista" : "") + ".");
-      if (esOtro && $("a-guardar-serv").checked && servicio && !aServiciosExtra().includes(servicio)) {
-        const ex = aServiciosExtra(); ex.push(servicio); localStorage.setItem(A_LS_SERV, JSON.stringify(ex)); aPintarServicios();
-      }
+      aviso("ok", "✅ Servicio apuntado" + ((esOtro && $("a-guardar-serv").checked) ? " y guardado en la lista de " + cliente : "") + ".");
+      if (esOtro && $("a-guardar-serv").checked && servicio) aGuardarServicioLocal(cliente, servicio);
+      if (!aClientes().includes(cliente)) { const lc = lsGet(A_LS_CLI, []); lc.push(cliente); localStorage.setItem(A_LS_CLI, JSON.stringify(lc)); }
+      $("a-cliente-otro").value = ""; $("a-cli-caja").classList.add("oculto"); aPintarClientes(cliente); $("a-cliente").value = cliente; aPintarServicios();
       $("a-servicio-otro").value = ""; $("a-otro-caja").classList.add("oculto");
       $("a-servicio").value = ""; $("a-notas").value = ""; $("a-cantidad").value = ""; $("a-peso").value = ""; $("a-guardar-serv").checked = false;
       cargar();
