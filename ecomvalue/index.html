@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Solicitud de servicios · Ecomvalue 21</title>
+<style>
+  :root{ --teal:#2c5a57; --turq:#2fc4b2; --fondo:#13171c; --tarjeta:#1e252d; --borde:#37424e; --texto:#ece7dd; --campo:#222b34; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--fondo); color:var(--texto); font-size:19px;}
+  header{background:#1a3a5c; color:#fff; padding:12px 16px; display:flex; align-items:center; gap:14px; text-align:left;}
+  header .logo{height:64px; border-radius:12px; background:#fff; padding:5px; flex:none;}
+  header .htxt div{font-size:17px; font-weight:600; line-height:1.45;}
+  main{max-width:520px; margin:0 auto; padding:16px;}
+  label{display:block; font-weight:600; margin:14px 0 6px; color:#d7dde3;}
+  input,textarea,select{width:100%; min-width:0; max-width:100%; box-sizing:border-box; -webkit-appearance:none; appearance:none; font-size:17px; padding:13px; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); color-scheme:dark; font-family:inherit;}
+  input,select{height:56px; min-height:56px;}
+  input[type="date"], input[type="datetime-local"], input[type="time"]{font-size:16px; width:100%; max-width:100%; display:block;}
+  textarea{height:auto;}
+  select{appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--texto) 50%),linear-gradient(135deg,var(--texto) 50%,transparent 50%); background-position:calc(100% - 21px) 50%,calc(100% - 14px) 50%; background-size:7px 7px; background-repeat:no-repeat;}
+  .opcional{display:flex; gap:10px;}
+  .chk{display:flex; align-items:center; gap:10px; font-size:16px; margin-top:10px; font-weight:400; color:var(--suave);}
+  .chk input{width:26px; height:26px; min-height:0; flex:none; border-radius:7px; padding:0; position:relative;}
+  .chk input:checked{background:#2fc4b2; border-color:#2fc4b2;}
+  .chk input:checked::after{content:"✓"; position:absolute; inset:0; color:#13171c; font-size:20px; font-weight:800; line-height:22px; text-align:center;}
+  .chk{cursor:pointer;}
+  .oculto{display:none !important;}
+  button, .card, .cw{touch-action:manipulation; -webkit-tap-highlight-color:rgba(46,196,182,.25);}
+  .btn:active, .btn-suave:active, .tab:active, .acciones button:active, .clic .card:active, .mes-nav button:active, .modal-caja button:active{transform:scale(0.96); opacity:.8;}
+  .btn:active{background:#1f5c55 !important;}
+  .opcional > div{flex:1;}
+  .btn{width:100%; margin-top:22px; padding:17px; font-size:21px; font-weight:700; border:none; border-radius:16px; background:var(--teal); color:#e6f4f2; cursor:pointer;}
+  .btn:disabled{opacity:.5;}
+  #estado{margin-top:16px; padding:14px; border-radius:14px; display:none; font-size:18px; line-height:1.4;}
+  #estado.ok{display:block; background:#12351f; border:2px solid #35b36b; color:#b8f0cf;}
+  #estado.error{display:block; background:#3d1d1d; border:2px solid #c05555; color:#f3b8b8;}
+  .reg{margin-top:34px;}
+  .reg h2{font-size:20px; margin:22px 0 10px;}
+  .tarjeta{background:var(--tarjeta); border:2px solid var(--borde); border-radius:14px; padding:13px 15px; margin-bottom:10px;}
+  .tarjeta .serv{font-weight:700; font-size:19px;}
+  .tarjeta .fecha{color:var(--turq); font-weight:700; margin-top:2px;}
+  .tarjeta .det{opacity:.85; font-size:16px; margin-top:4px; line-height:1.4;}
+  .pill{display:inline-block; font-size:14px; font-weight:700; padding:2px 10px; border-radius:999px; margin-left:8px; vertical-align:middle;}
+  .pill-pend{background:#4a3d12; color:#f2d374;}
+  .pill-acep{background:#12351f; color:#6fdc9c;}
+  .pill-rech{background:#3d1d1d; color:#e08d8d;}
+  .tarjeta.pasada{opacity:.55;}
+  .vacio{opacity:.6; text-align:center; padding:10px 0;}
+
+  .mes{margin-top:26px;}
+  .mes-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;}
+  .mes-nav button{background:var(--campo); color:var(--texto); border:2px solid var(--borde); border-radius:12px; font-size:20px; padding:8px 16px; cursor:pointer;}
+  .mes-nav b{font-size:19px;}
+  #mes-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
+  .mwd{text-align:center; font-size:13px; opacity:.6; font-weight:700; padding:2px 0;}
+  .mdia{background:var(--tarjeta); border:1px solid var(--borde); border-radius:8px; min-height:56px; padding:3px; overflow:hidden;}
+  .mdia.fuera{background:transparent; border:none;}
+  .mdia.hoy{border-color:var(--turq);}
+  .mnum{font-size:13px; opacity:.8; text-align:right; padding-right:2px;}
+  .mchip.m-ocup{background:#3a3f46; color:#c9ced4;}
+  .mchip{font-size:10px; font-weight:700; border-radius:5px; padding:1px 3px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .m-pend{background:#4a3d12; color:#f2d374;}
+  .m-acep{background:#12351f; color:#6fdc9c;}
+  .m-rech{background:#3d1d1d; color:#e08d8d;}
+  .mmas{background:#2c3640; color:var(--texto); text-align:center;}
+  .pie{margin:28px 0 40px; text-align:center; opacity:.6; font-size:14px;}
+</style>
+</head>
+<body ontouchstart="">
+<header>
+  <img src="../richard/logo.jpg" alt="Logo Gonpalu" class="logo">
+  <div class="htxt">
+    <div>Gonpalu Transportes</div>
+    <div>Solicitud de servicios</div>
+    <div>Ecomvalue 21</div>
+  </div>
+</header>
+<div id="puerta" class="oculto" style="max-width:520px; margin:0 auto; padding:16px;">
+  <label for="pass">Contraseña</label>
+  <input type="password" id="pass" placeholder="Escribe tu contraseña" autocomplete="current-password">
+  <button class="btn" id="entrar" type="button">Entrar</button>
+  <div id="pass-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
+</div>
+<main id="app-main">
+  <label for="servicio">Servicio *</label>
+  <select id="servicio"></select>
+  <div id="otro-caja" class="oculto">
+    <input id="servicio-otro" placeholder="Escribe el servicio…" autocomplete="off" style="margin-top:10px;">
+    <label class="chk"><input type="checkbox" id="guardar-serv"> Guardar este servicio en mi lista</label>
+  </div>
+  <label for="dia">Día y hora *</label>
+  <input type="datetime-local" id="dia">
+  <label>Palets * y peso (opcional)</label>
+  <div class="opcional">
+    <div><input type="number" id="cantidad" inputmode="numeric" min="0" placeholder="Palets"></div>
+    <div><input type="number" id="peso" inputmode="decimal" min="0" placeholder="Peso kg (opcional)"></div>
+  </div>
+  <label for="notas">Notas</label>
+  <textarea id="notas" rows="3"></textarea>
+  <button class="btn" id="enviar">📨 Apuntar servicio</button>
+  <div id="estado"></div>
+  <div class="reg">
+    <h2>📋 Mis servicios</h2>
+    <button class="btn" id="recargar" style="margin-top:0; padding:12px; font-size:18px;">🔄 Actualizar registro</button>
+    <div id="reg-pend"></div>
+    <div class="mes">
+    <div class="mes-nav">
+      <button id="mes-ant" type="button">◀</button>
+      <b id="mes-titulo"></b>
+      <button id="mes-sig" type="button">▶</button>
+    </div>
+    <div id="mes-grid"></div>
+  </div>
+    <h2>Historial</h2>
+    <div id="reg-pasados"></div>
+  </div>
+  <div class="pie">Gonpalu 2026 · v1 · 7 dic 01:15</div>
+</main>
+<script src="../config.js"></script>
+<script>
+const LSP = "gonpalu-pass-ecomvalue";
+let CLAVE = localStorage.getItem(LSP) || "";
+const $ = id => document.getElementById(id);
+const SERVICIOS_BASE = [];
+const LS_SERV = "gonpalu-servicios-ecomvalue";
+function serviciosExtra(){ try { return JSON.parse(localStorage.getItem(LS_SERV)) || []; } catch(e){ return []; } }
+let SRV_SERVIDOR = [];
+const OTRO = "__otro__";
+function pintarServicios(){
+  const sel = $("servicio"); const antes = sel.value;
+  sel.innerHTML = '<option value="">Elige el servicio…</option>';
+  [...new Set(SERVICIOS_BASE.concat(SRV_SERVIDOR, serviciosExtra()))].forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
+  const o2 = document.createElement("option"); o2.value = OTRO; o2.textContent = "✏️ Escribir otro servicio…"; sel.appendChild(o2);
+  if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
+}
+pintarServicios();
+$("servicio").onchange = () => { const o = $("servicio").value === OTRO; $("otro-caja").classList.toggle("oculto", !o); if (o) { $("notas").value = ""; $("servicio-otro").value = ""; setTimeout(() => $("servicio-otro").focus(), 50); } };
+{ const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset()); $("dia").value = ahora.toISOString().slice(0,16); }
+function aviso(cls, txt){ const e = $("estado"); e.className = cls; e.textContent = txt; }
+function fmtDia(d){ try { let f = new Date(String(d).replace(" ", "T")); if (isNaN(f)) f = new Date(d + "T12:00:00"); if (isNaN(f)) return d; let t = f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" }); if (/\d{1,2}:\d{2}/.test(String(d))) t += " · " + String(f.getHours()).padStart(2,"0") + ":" + String(f.getMinutes()).padStart(2,"0"); return t; } catch(e){ return d; } }
+function tarjeta(sv, pasada){
+  const div = document.createElement("div");
+  div.className = "tarjeta" + (pasada ? " pasada" : "");
+  const pill = sv.estado === "pendiente" ? '<span class="pill pill-pend">Pendiente</span>' :
+               sv.estado === "aceptado" ? '<span class="pill pill-acep">Aceptado</span>' :
+               '<span class="pill pill-rech">Rechazado</span>';
+  let det = "";
+  if (sv.cantidad) det += sv.cantidad + (sv.tipo ? " " + sv.tipo : "") + " · ";
+  if (sv.peso) det += sv.peso + " kg · ";
+  if (sv.notas) det += sv.notas + " · ";
+  det = det.replace(/ · $/, "");
+  div.innerHTML = '<div class="serv">' + sv.origen + pill + '</div>' +
+    '<div class="fecha">' + fmtDia(sv.dia) + '</div>' +
+    (det ? '<div class="det">' + det + '</div>' : '');
+  return div;
+}
+async function cargarRegistro(){
+  const pend = $("reg-pend"), pas = $("reg-pasados");
+  pend.innerHTML = '<div class="vacio">⏳ Cargando…</div>'; pas.innerHTML = "";
+  try {
+    const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(CLAVE) + "&lista=1");
+    const j = await r.json();
+    if (!j.ok || !j.servicios) throw new Error(j.error || "sin lista");
+    if (j.misServicios) { SRV_SERVIDOR = j.misServicios; pintarServicios(); }
+    datosServicios = j.servicios; datosOcupados = j.ocupados || []; pintarMes();
+    const pends = j.servicios.filter(x => x.estado === "pendiente");
+    const pasados = j.servicios.filter(x => x.estado !== "pendiente");
+    pend.innerHTML = pends.length ? "" : '<div class="vacio">Nada pendiente 🎉</div>';
+    pends.forEach(x => pend.appendChild(tarjeta(x, false)));
+    pas.innerHTML = pasados.length ? "" : '<div class="vacio">Sin historial todavía.</div>';
+    pasados.forEach(x => pas.appendChild(tarjeta(x, true)));
+  } catch(e) {
+    if (String(e.message) === "Clave no válida") { localStorage.removeItem(LSP); CLAVE = ""; mostrarPuerta("La contraseña ya no vale. Escríbela otra vez."); return; }
+    pend.innerHTML = '<div class="vacio">El registro estará disponible en cuanto Gonzalo actualice el sistema.</div>';
+    pas.innerHTML = "";
+  }
+}
+
+let mesVisto = new Date(); mesVisto.setDate(1);
+let datosServicios = [];
+function diaISO(d){ if (!d) return ""; const s = String(d); const m = s.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; const f = new Date(s); if (isNaN(f)) return ""; return f.getFullYear() + "-" + String(f.getMonth()+1).padStart(2,"0") + "-" + String(f.getDate()).padStart(2,"0"); }
+let datosOcupados = [];
+function horaDe(d){ const m = String(d).match(/(\d{1,2}):(\d{2})/); return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
+function pintarMes(){
+  const y = mesVisto.getFullYear(), m = mesVisto.getMonth();
+  const tit = mesVisto.toLocaleDateString("es-ES", { month:"long", year:"numeric" });
+  $("mes-titulo").textContent = tit.charAt(0).toUpperCase() + tit.slice(1);
+  const porDia = {};
+  datosServicios.forEach(s => { const d = diaISO(s.dia); if (!d) return; (porDia[d] = porDia[d] || []).push(s); });
+  const porDiaOcup = {};
+  datosOcupados.forEach(o => { const d = diaISO(o.dia); if (!d) return; (porDiaOcup[d] = porDiaOcup[d] || []).push(o); });
+  const grid = $("mes-grid"); grid.innerHTML = "";
+  ["L","M","X","J","V","S","D"].forEach(d => { const h = document.createElement("div"); h.className = "mwd"; h.textContent = d; grid.appendChild(h); });
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const diasEnMes = new Date(y, m+1, 0).getDate();
+  for (let i = 0; i < offset; i++){ const e = document.createElement("div"); e.className = "mdia fuera"; grid.appendChild(e); }
+  const hoy = diaISO(new Date().toISOString());
+  for (let d = 1; d <= diasEnMes; d++){
+    const fecha = y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+    const c = document.createElement("div"); c.className = "mdia" + (fecha === hoy ? " hoy" : "");
+    c.innerHTML = '<div class="mnum">' + d + '</div>';
+    const lista = porDia[fecha] || [];
+    lista.slice(0,2).forEach(s => {
+      const ch = document.createElement("div");
+      ch.className = "mchip " + (s.estado === "aceptado" ? "m-acep" : s.estado === "rechazado" ? "m-rech" : "m-pend");
+      ch.textContent = s.origen;
+      c.appendChild(ch);
+    });
+    const ocup = porDiaOcup[fecha] || [];
+    ocup.slice(0, Math.max(0, 2 - lista.length)).forEach(o => {
+      const ch = document.createElement("div");
+      ch.className = "mchip m-ocup";
+      const h = horaDe(o.dia);
+      ch.textContent = (h ? h + " " : "") + "Ocupado";
+      c.appendChild(ch);
+    });
+    const total = lista.length + ocup.length;
+    if (total > 2){ const mas = document.createElement("div"); mas.className = "mchip mmas"; mas.textContent = "+" + (total - 2); c.appendChild(mas); }
+    grid.appendChild(c);
+  }
+}
+$("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
+$("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
+pintarMes();
+function mostrarPuerta(msg){ $("puerta").classList.remove("oculto"); $("app-main").classList.add("oculto"); $("pass-err").textContent = msg || ""; }
+function mostrarApp(){ $("puerta").classList.add("oculto"); $("app-main").classList.remove("oculto"); }
+$("entrar").onclick = async () => {
+  const p = $("pass").value.trim(); if (!p) { $("pass-err").textContent = "Escribe la contraseña."; return; }
+  const b = $("entrar"); b.disabled = true; b.textContent = "⏳ Comprobando…"; $("pass-err").textContent = "";
+  try {
+    const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(p) + "&lista=1"); const j = await r.json();
+    if (j.ok) { CLAVE = p; localStorage.setItem(LSP, p); $("pass").value = ""; mostrarApp(); cargarRegistro(); }
+    else $("pass-err").textContent = "Contraseña incorrecta, o Gonzalo aún no la ha creado.";
+  } catch(e) { $("pass-err").textContent = "Sin conexión. Inténtalo de nuevo."; }
+  b.disabled = false; b.textContent = "Entrar";
+};
+$("recargar").onclick = async () => { const b = $("recargar"); const t = b.textContent; b.textContent = "⏳ Actualizando…"; try { await cargarRegistro(); } finally { b.textContent = t; } };
+if (!CLAVE) mostrarPuerta(); else cargarRegistro();
+$("enviar").onclick = async () => {
+  const esOtro = $("servicio").value === OTRO;
+  const servicio = esOtro ? $("servicio-otro").value.trim() : $("servicio").value;
+  const notas = $("notas").value.trim();
+  const datos = { k: CLAVE, dia: $("dia").value.replace("T", " "),
+    origen: servicio, destino: "—",
+    cantidad: $("cantidad").value, tipo: "", peso: $("peso").value,
+    notas: notas, guardarServicio: (esOtro && $("guardar-serv").checked) ? servicio : "" };
+  if (!servicio) { aviso("error", esOtro ? "⚠️ Escribe el servicio." : "⚠️ Elige el servicio."); return; }
+  if (!$("dia").value) { aviso("error", "⚠️ Falta el día y la hora del servicio."); return; }
+  if (!datos.cantidad) { aviso("error", "⚠️ Faltan los palets."); return; }
+  if (typeof PORTAL_SCRIPT_URL === "undefined") { aviso("error", "⚠️ La web aún no está conectada. Avisa a Gonzalo."); return; }
+  $("enviar").disabled = true; $("enviar").textContent = "⏳ Apuntando…"; aviso("", ""); $("estado").style.display = "none";
+  try {
+    const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify(datos) });
+    const j = await r.json();
+    if (j.ok) { aviso("ok", "✅ Servicio apuntado" + ((esOtro && $("guardar-serv").checked) ? " y guardado en tu lista" : "") + ". Gonzalo lo verá en su calendario.");
+      if (esOtro && $("guardar-serv").checked && servicio && !SERVICIOS_BASE.includes(servicio) && !serviciosExtra().includes(servicio)) {
+        const ex = serviciosExtra(); ex.push(servicio); localStorage.setItem(LS_SERV, JSON.stringify(ex)); pintarServicios();
+      }
+      $("guardar-serv").checked = false; $("servicio-otro").value = ""; $("otro-caja").classList.add("oculto");
+      $("servicio").value = ""; $("notas").value = ""; $("cantidad").value = ""; $("peso").value = "";
+      cargarRegistro(); }
+    else if (j.error === "Clave no válida") { localStorage.removeItem(LSP); CLAVE = ""; mostrarPuerta("La contraseña ya no vale. Escríbela otra vez."); }
+    else aviso("error", "⚠️ No se pudo apuntar: " + (j.error || "error") + ". Avisa a Gonzalo.");
+  } catch(e) { aviso("error", "⚠️ Sin conexión. Inténtalo de nuevo en un momento."); }
+  $("enviar").disabled = false; $("enviar").textContent = "📨 Apuntar servicio";
+};
+</script>
+</body>
+</html>
