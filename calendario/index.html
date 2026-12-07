@@ -98,7 +98,7 @@
     <h2>Clave de acceso</h2>
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
-    <div class="pie">Gonpalu 2026 · Calendario v23 · 7 dic 01:12</div>
+    <div class="pie">Gonpalu 2026 · Calendario v24 · 7 dic 01:17</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -158,15 +158,26 @@
     <h2>Información de la app</h2>
     <div class="tarjeta info">
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
-      👥 <b>Clientes</b>: la ficha de cada cliente, el enlace a su web y su historial completo.<br><br>
+      👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v23 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v24 · 7 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
+    <h2>🔑 Contraseñas de las webs</h2>
+    <div class="tarjeta info" id="pw-caja">
+      Elige tú la contraseña de cada web. Se guarda cifrada y nadie puede verla después; si la olvidas, pon una nueva.
+      <label for="pw-ecom">Ecomvalue 21 <span id="pw-est-ecom" style="opacity:.7; font-weight:400;"></span></label>
+      <input type="password" id="pw-ecom" placeholder="Nueva contraseña (mínimo 6)" autocomplete="new-password">
+      <button class="btn" id="pw-btn-ecom" type="button" style="margin-top:10px;">Guardar contraseña</button>
+      <label for="pw-loaner" style="margin-top:20px;">Loaner <span id="pw-est-loaner" style="opacity:.7; font-weight:400;"></span></label>
+      <input type="password" id="pw-loaner" placeholder="Nueva contraseña (mínimo 6)" autocomplete="new-password">
+      <button class="btn" id="pw-btn-loaner" type="button" style="margin-top:10px;">Guardar contraseña</button>
+      <div id="pw-aviso" style="margin-top:12px; font-size:17px;"></div>
+    </div>
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v23 · 7 dic 01:12</div>
+    <div class="pie">Gonpalu 2026 · Calendario v24 · 7 dic 01:17</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -224,6 +235,7 @@ async function cargar(){
     if (!j.ok) { aviso("error", "⚠️ " + (j.error || "No se pudo cargar.")); return; }
     datosClientes = j.clientes || null;
     if (j.listas) { aListasSrv = j.listas; aPintarServicios(); }
+    if (j.claves) pwEstados(j.claves);
     pintar(j.servicios || []);
   } catch(e) { aviso("error", "⚠️ Sin conexión. Toca Actualizar registro para reintentar."); }
 }
@@ -245,7 +257,7 @@ function lsGet(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } c
 function aServiciosExtra(cli){ const todo = lsGet(A_LS_SERV, {}); return Array.isArray(todo) ? [] : (todo[cli] || []); }
 function aGuardarServicioLocal(cli, sv){ let todo = lsGet(A_LS_SERV, {}); if (Array.isArray(todo)) todo = {}; todo[cli] = todo[cli] || []; if (!todo[cli].includes(sv)) todo[cli].push(sv); localStorage.setItem(A_LS_SERV, JSON.stringify(todo)); }
 const A_OTRO = "__otro__";
-function aClientes(){ return [...new Set(["Richard", "BCN New Logistic"].concat(lsGet(A_LS_CLI, [])))]; }
+function aClientes(){ return [...new Set(["Richard", "BCN New Logistic", "Ecomvalue 21", "Loaner"].concat(lsGet(A_LS_CLI, [])))]; }
 function aPintarClientes(sel0){
   const sel = $("a-cliente"); const antes = sel0 || sel.value;
   sel.innerHTML = '<option value="">Elige el cliente…</option>';
@@ -297,6 +309,21 @@ $("a-enviar").onclick = async () => {
   } catch(e) { aviso("error", "⚠️ Sin conexión. Inténtalo de nuevo en un momento."); }
   $("a-enviar").disabled = false; $("a-enviar").textContent = "📨 Apuntar servicio";
 };
+const PW = [["Ecomvalue 21","ecom"],["Loaner","loaner"]];
+function pwEstados(c){ PW.forEach(([n,id]) => { $("pw-est-"+id).textContent = c ? (c[n] ? "· ✅ con contraseña" : "· sin contraseña todavía") : ""; }); }
+PW.forEach(([n,id]) => { $("pw-btn-"+id).onclick = async () => {
+  const b = $("pw-btn-"+id), v = $("pw-"+id).value, av = $("pw-aviso");
+  if (v.length < 6) { av.style.color = "#f3b8b8"; av.textContent = "⚠️ Mínimo 6 caracteres."; return; }
+  const t = b.textContent; b.disabled = true; b.textContent = "⏳ Guardando…";
+  try {
+    const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify({ k: clave, accion: "fijarClave", cliente: n, nueva: v }) });
+    const j = await r.json();
+    if (j.ok) { $("pw-"+id).value = ""; av.style.color = "#b8f0cf"; av.textContent = "✅ Contraseña de " + n + " guardada. Ya puede entrar con ella."; $("pw-est-"+id).textContent = "· ✅ con contraseña"; }
+    else if (j.error === "Clave no válida") { av.style.color = "#f3b8b8"; av.textContent = "⚠️ Aún no está activo: falta actualizar el sistema."; }
+    else { av.style.color = "#f3b8b8"; av.textContent = "⚠️ " + (j.error || "No se pudo guardar."); }
+  } catch(e) { av.style.color = "#f3b8b8"; av.textContent = "⚠️ Sin conexión. Inténtalo de nuevo."; }
+  b.disabled = false; b.textContent = t;
+}; });
 $("btn-actualizar-app").onclick = async () => {
   $("btn-actualizar-app").textContent = "⏳ Actualizando…";
   try {
@@ -306,7 +333,7 @@ $("btn-actualizar-app").onclick = async () => {
   const u = new URL(location.href); u.searchParams.set("v", Date.now());
   location.replace(u.toString());
 };
-const WEBS_CLIENTES = { "Richard": "../richard/", "BCN New Logistic": "../bcn/" };
+const WEBS_CLIENTES = { "Richard": "../richard/", "BCN New Logistic": "../bcn/", "Ecomvalue 21": "../ecomvalue/", "Loaner": "../loaner/" };
 let cliSel = "";
 let datosClientes = null;
 function llenarClientes(){
