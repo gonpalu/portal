@@ -64,6 +64,12 @@
   .m-rech{background:#3d1d1d; color:#e08d8d;}
   .mmas{background:#2c3640; color:var(--texto); text-align:center;}
   .pie{margin:28px 0 40px; text-align:center; opacity:.6; font-size:14px;}
+  .modal-fondo{position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:200; display:flex; align-items:center; justify-content:center; padding:20px;}
+  .modal-caja{background:#12351f; border:3px solid #35b36b; color:#b8f0cf; max-width:440px; width:100%; border-radius:16px; padding:20px; font-size:19px; max-height:85vh; display:flex; flex-direction:column;}
+  .modal-caja .mtit{font-weight:700; margin-bottom:10px; font-size:21px;}
+  .modal-caja .mtxt{overflow-y:auto; white-space:pre-wrap; line-height:1.5; margin-bottom:16px; font-size:18px;}
+  .modal-caja .mbtn{width:100%; padding:14px; font-size:18px; font-weight:700; border:none; border-radius:12px; cursor:pointer; background:#2c3640; color:#ece7dd;}
+  .mdia.con{cursor:pointer;}
 </style>
 </head>
 <body ontouchstart="">
@@ -114,8 +120,15 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v1 · 7 dic 01:15</div>
+  <div class="pie">Gonpalu 2026 · v2 · 7 dic 01:22</div>
 </main>
+<div id="modal-dia" class="modal-fondo oculto">
+  <div class="modal-caja">
+    <div class="mtit" id="modal-tit"></div>
+    <div class="mtxt" id="modal-txt"></div>
+    <button class="mbtn" id="modal-cerrar" type="button">✖ Cerrar</button>
+  </div>
+</div>
 <script src="../config.js"></script>
 <script>
 const LSP = "gonpalu-pass-loaner";
@@ -189,6 +202,8 @@ function pintarMes(){
   datosServicios.forEach(s => { const d = diaISO(s.dia); if (!d) return; (porDia[d] = porDia[d] || []).push(s); });
   const porDiaOcup = {};
   datosOcupados.forEach(o => { const d = diaISO(o.dia); if (!d) return; (porDiaOcup[d] = porDiaOcup[d] || []).push(o); });
+  const pk = (a, b) => { const x = horaDe(a.dia), y = horaDe(b.dia); return x < y ? -1 : x > y ? 1 : 0; };
+  Object.values(porDia).forEach(l => l.sort(pk)); Object.values(porDiaOcup).forEach(l => l.sort(pk));
   const grid = $("mes-grid"); grid.innerHTML = "";
   ["L","M","X","J","V","S","D"].forEach(d => { const h = document.createElement("div"); h.className = "mwd"; h.textContent = d; grid.appendChild(h); });
   const offset = (new Date(y, m, 1).getDay() + 6) % 7;
@@ -203,7 +218,7 @@ function pintarMes(){
     lista.slice(0,2).forEach(s => {
       const ch = document.createElement("div");
       ch.className = "mchip " + (s.estado === "aceptado" ? "m-acep" : s.estado === "rechazado" ? "m-rech" : "m-pend");
-      ch.textContent = s.origen;
+      ch.textContent = (horaDe(s.dia) ? horaDe(s.dia) + " " : "") + s.origen;
       c.appendChild(ch);
     });
     const ocup = porDiaOcup[fecha] || [];
@@ -214,11 +229,24 @@ function pintarMes(){
       ch.textContent = (h ? h + " " : "") + "Ocupado";
       c.appendChild(ch);
     });
+    if (lista.length + ocup.length) { c.classList.add("con"); c.onclick = () => abrirDia(fecha, lista, ocup); }
     const total = lista.length + ocup.length;
     if (total > 2){ const mas = document.createElement("div"); mas.className = "mchip mmas"; mas.textContent = "+" + (total - 2); c.appendChild(mas); }
     grid.appendChild(c);
   }
 }
+function abrirDia(fecha, lista, ocup){
+  const todo = lista.map(s => ({ h: horaDe(s.dia), t: s.origen + (s.cantidad ? " — " + s.cantidad + " palets" : "") + " (" + (s.estado === "aceptado" ? "Aceptado" : s.estado === "rechazado" ? "Rechazado" : "Pendiente") + ")" }))
+    .concat(ocup.map(o => ({ h: horaDe(o.dia), t: "Ocupado" })));
+  todo.sort((a, b) => a.h < b.h ? -1 : a.h > b.h ? 1 : 0);
+  const f = new Date(fecha + "T12:00:00");
+  const tit = f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" });
+  $("modal-tit").textContent = "📅 " + tit.charAt(0).toUpperCase() + tit.slice(1);
+  $("modal-txt").textContent = todo.map((x, i) => (i + 1) + ". " + (x.h ? x.h + " · " : "") + x.t).join("\n") || "Sin servicios este día.";
+  $("modal-dia").classList.remove("oculto");
+}
+$("modal-cerrar").onclick = () => $("modal-dia").classList.add("oculto");
+$("modal-dia").onclick = (e) => { if (e.target === $("modal-dia")) $("modal-dia").classList.add("oculto"); };
 $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
 pintarMes();
