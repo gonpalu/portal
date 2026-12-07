@@ -70,7 +70,7 @@
   .modal-caja .mtxt{overflow-y:auto; white-space:pre-wrap; line-height:1.5; margin-bottom:16px; font-size:18px;}
   .modal-caja .mbtn{width:100%; padding:14px; font-size:18px; font-weight:700; border:none; border-radius:12px; cursor:pointer; background:#2c3640; color:#ece7dd;}
   .mdia.con{cursor:pointer;}
-  .gest-btn{width:100%; margin-top:12px; padding:12px; font-size:17px; font-weight:600; border:2px solid var(--borde); border-radius:14px; background:var(--campo); color:var(--texto); cursor:pointer;}
+  .gest-btn{display:block; width:auto; margin:6px 0 0 auto; padding:6px 4px; font-size:14px; font-weight:400; border:none; background:none; color:var(--texto); opacity:.55; text-decoration:underline; cursor:pointer;}
   .gest-btn:active{transform:scale(0.96); opacity:.8;}
   .gest-fila{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--tarjeta); border:2px solid var(--borde); border-radius:12px; padding:8px 8px 8px 14px; margin-top:8px; font-size:17px;}
   .gest-x{flex:none; width:48px; height:48px; border:none; border-radius:12px; background:#3d1d1d; color:#f3b8b8; font-size:22px; cursor:pointer;}
@@ -94,7 +94,7 @@
     <input id="servicio-otro" placeholder="Escribe el servicio…" autocomplete="off" style="margin-top:10px;">
     <label class="chk"><input type="checkbox" id="guardar-serv"> Guardar este servicio en mi lista</label>
   </div>
-  <button class="gest-btn" id="gest-btn" type="button">⚙️ Gestionar mis servicios</button>
+  <button class="gest-btn" id="gest-btn" type="button">Gestionar mis servicios</button>
   <div id="gest-caja" class="oculto"><div id="gest-lista"></div></div>
   <label for="dia">Día y hora *</label>
   <input type="datetime-local" id="dia">
@@ -122,7 +122,7 @@
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
-  <div class="pie">Gonpalu 2026 · v12 · 7 dic 01:30</div>
+  <div class="pie">Gonpalu 2026 · v13 · 7 dic 01:36</div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
   <div class="modal-caja">
