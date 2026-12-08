@@ -9,7 +9,7 @@
 <style>
   :root{ --teal:#2c5a57; --turq:#2fc4b2; --fondo:#13171c; --tarjeta:#1e252d; --borde:#37424e; --texto:#ece7dd; --suave:#9aa5b0; --campo:#222b34; }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--fondo); color:var(--texto); font-size:19px; padding-bottom:40px;}
+  body{overscroll-behavior-y:contain; margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--fondo); color:var(--texto); font-size:19px; padding-bottom:40px;}
   header{background:#1a3a5c; color:#fff; padding:12px 16px; padding-top:calc(12px + env(safe-area-inset-top, 0px)); display:flex; align-items:center; gap:14px; text-align:left;}
   header .logo{height:64px; border-radius:12px; background:#fff; padding:5px; flex:none;}
   header .htxt div{font-size:17px; font-weight:600; line-height:1.45;}
@@ -115,7 +115,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v37 · 8 dic 23:50</div>
+    <div class="pie">Gonpalu 2026 · Calendario v38 · 9 dic 00:05</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-pend" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -212,9 +212,10 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v37 · 8 dic 23:50</div>
+    <div class="pie">Gonpalu 2026 · Calendario v38 · 9 dic 00:05</div>
   </div>
 </main>
+<div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
 <div id="modal-edit" class="modal-fondo oculto">
   <div class="ed-caja">
     <h3>✏️ Editar servicio</h3>
@@ -457,6 +458,13 @@ $("btn-actualizar-app").onclick = async () => {
   const u = new URL(location.href); u.searchParams.set("v", Date.now());
   location.replace(u.toString());
 };
+
+{ let y0 = null, dy = 0; const ptr = $("ptr");
+  const bloqueado = () => !$("modal-edit").classList.contains("oculto") || !$("modal-dia").classList.contains("oculto");
+  window.addEventListener("touchstart", e => { y0 = (window.scrollY <= 0 && !bloqueado() && e.touches.length === 1) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  window.addEventListener("touchmove", e => { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy > 10) { ptr.style.height = Math.min(dy / 2, 56) + "px"; ptr.textContent = dy > 110 ? "⬆️ Suelta para actualizar" : "⬇️ Desliza para actualizar"; } else { ptr.style.height = "0"; } }, { passive: true });
+  window.addEventListener("touchend", () => { if (y0 !== null && dy > 110) { ptr.style.height = "48px"; ptr.textContent = "⏳ Actualizando…"; $("btn-actualizar-app").onclick(); } else { ptr.style.height = "0"; } y0 = null; dy = 0; }, { passive: true });
+}
 const WEBS_CLIENTES = { "Richard": "../richard/", "BCN New Logistic": "../bcn/", "Ecomvalue 21": "../ecomvalue/", "Loaner": "../loaner/" };
 let cliSel = "";
 let datosClientes = null;
