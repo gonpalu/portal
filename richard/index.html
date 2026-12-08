@@ -94,6 +94,17 @@
   <div id="pass-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
 </div>
 <main id="app-main">
+  <h2 style="margin-top:6px;">📅 Calendario</h2>
+  <div class="mes" style="margin-top:8px;">
+    <div class="mes-nav">
+      <button id="mes-ant" type="button">◀</button>
+      <b id="mes-titulo"></b>
+      <button id="mes-sig" type="button">▶</button>
+    </div>
+    <div id="mes-grid"></div>
+    <button class="gest-btn" id="mes-vista" type="button" style="margin-top:12px;"></button>
+  </div>
+
   <label for="servicio">Servicio *</label>
   <select id="servicio"></select>
   <div id="otro-caja" class="oculto">
@@ -117,19 +128,11 @@
     <h2>📋 Mis servicios</h2>
     <button class="btn" id="recargar" style="margin-top:0; padding:12px; font-size:18px;">🔄 Actualizar registro</button>
     <div id="reg-pend"></div>
-    <div class="mes">
-    <div class="mes-nav">
-      <button id="mes-ant" type="button">◀</button>
-      <b id="mes-titulo"></b>
-      <button id="mes-sig" type="button">▶</button>
-    </div>
-    <div id="mes-grid"></div>
-  </div>
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
   </div>
   <button class="gest-btn" id="salir" type="button" style="margin:18px auto 0;">Salir</button>
-  <div class="pie">Gonpalu 2026 · v25 · 7 dic 02:16</div>
+  <div class="pie">Gonpalu 2026 · v26 · 8 dic 17:45</div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
   <div class="modal-caja">
@@ -203,13 +206,16 @@ async function cargarRegistro(){
 
 let mesVisto = new Date(); mesVisto.setDate(1);
 let datosServicios = [];
+let VISTA_MES = false;
 function diaISO(d){ if (!d) return ""; const s = String(d); const m = s.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; const f = new Date(s); if (isNaN(f)) return ""; return f.getFullYear() + "-" + String(f.getMonth()+1).padStart(2,"0") + "-" + String(f.getDate()).padStart(2,"0"); }
 let datosOcupados = [];
 function horaDe(d){ const m = String(d).match(/(\d{1,2}):(\d{2})/); return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
 function pintarMes(){
   const y = mesVisto.getFullYear(), m = mesVisto.getMonth();
   const tit = mesVisto.toLocaleDateString("es-ES", { month:"long", year:"numeric" });
-  $("mes-titulo").textContent = tit.charAt(0).toUpperCase() + tit.slice(1);
+  $("mes-titulo").textContent = VISTA_MES ? tit.charAt(0).toUpperCase() + tit.slice(1) : "Próximas dos semanas";
+  $("mes-ant").style.visibility = $("mes-sig").style.visibility = VISTA_MES ? "visible" : "hidden";
+  $("mes-vista").textContent = VISTA_MES ? "📅 Ver solo dos semanas" : "📅 Ver el mes completo";
   const porDia = {};
   datosServicios.forEach(s => { const d = diaISO(s.dia); if (!d) return; (porDia[d] = porDia[d] || []).push(s); });
   const porDiaOcup = {};
@@ -218,12 +224,20 @@ function pintarMes(){
   Object.values(porDia).forEach(l => l.sort(pk)); Object.values(porDiaOcup).forEach(l => l.sort(pk));
   const grid = $("mes-grid"); grid.innerHTML = "";
   ["L","M","X","J","V","S","D"].forEach(d => { const h = document.createElement("div"); h.className = "mwd"; h.textContent = d; grid.appendChild(h); });
-  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
-  const diasEnMes = new Date(y, m+1, 0).getDate();
-  for (let i = 0; i < offset; i++){ const e = document.createElement("div"); e.className = "mdia fuera"; grid.appendChild(e); }
   const hoy = diaISO(new Date().toISOString());
-  for (let d = 1; d <= diasEnMes; d++){
-    const fecha = y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+  const celdas = [];
+  if (VISTA_MES) {
+    const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+    const diasEnMes = new Date(y, m+1, 0).getDate();
+    for (let i = 0; i < offset; i++) celdas.push(null);
+    for (let d = 1; d <= diasEnMes; d++) celdas.push({ fecha: y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0"), d: d });
+  } else {
+    const t0 = new Date(); t0.setHours(12, 0, 0, 0); t0.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
+    for (let i = 0; i < 14; i++) { const dd = new Date(t0); dd.setDate(t0.getDate() + i); celdas.push({ fecha: dd.getFullYear() + "-" + String(dd.getMonth()+1).padStart(2,"0") + "-" + String(dd.getDate()).padStart(2,"0"), d: dd.getDate(), etq: (i === 0 || dd.getDate() === 1) ? dd.toLocaleDateString("es-ES", { month:"short" }).replace(".", "") : "" }); }
+  }
+  for (const cel of celdas){
+    if (!cel){ const e = document.createElement("div"); e.className = "mdia fuera"; grid.appendChild(e); continue; }
+    const fecha = cel.fecha, d = cel.d + (cel.etq ? " " + cel.etq : "");
     const c = document.createElement("div"); c.className = "mdia" + (fecha === hoy ? " hoy" : "");
     c.innerHTML = '<div class="mnum">' + d + '</div>';
     const lista = porDia[fecha] || [];
@@ -290,6 +304,7 @@ function pintarGestion(){
 }
 $("salir").onclick = () => { localStorage.removeItem(LSP); CLAVE = ""; $("pass").value = ""; mostrarPuerta(""); };
 $("gest-btn").onclick = () => { const c = $("gest-caja"); c.classList.toggle("oculto"); if (!c.classList.contains("oculto")) pintarGestion(); };
+$("mes-vista").onclick = () => { VISTA_MES = !VISTA_MES; mesVisto = new Date(); mesVisto.setDate(1); pintarMes(); };
 $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
 pintarMes();
