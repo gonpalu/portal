@@ -115,7 +115,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v38 · 9 dic 00:05</div>
+    <div class="pie">Gonpalu 2026 · Calendario v39 · 9 dic 00:15</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-pend" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -212,7 +212,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v38 · 9 dic 00:05</div>
+    <div class="pie">Gonpalu 2026 · Calendario v39 · 9 dic 00:15</div>
   </div>
 </main>
 <div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
@@ -286,22 +286,22 @@ function tarjeta(s, conBotones){
   }
   return div;
 }
-async function cargar(){
+async function cargar(silencio){
   if (typeof PORTAL_SCRIPT_URL === "undefined" || PORTAL_SCRIPT_URL.startsWith("PENDIENTE")) {
     aviso("info", "El buzón todavía no está conectado. Cuando pegues el script en tu Google, aquí verás los servicios."); return;
   }
-  aviso("info", "⏳ Cargando…");
+  if (!silencio) aviso("info", "⏳ Cargando…");
   try {
     const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(clave));
     const j = await r.json();
     if (!j.ok) {
       if (j.error === "Clave no válida") { clave = ""; localStorage.removeItem("gonpalu-portal-clave"); entrar(); $("clave-err").textContent = "La clave guardada ya no vale. Escribe la clave nueva."; return; }
-      aviso("error", "⚠️ " + (j.error || "No se pudo cargar.")); return; }
+      if (!silencio) aviso("error", "⚠️ " + (j.error || "No se pudo cargar.")); return; }
     datosClientes = j.clientes || null;
     if (j.listas) { aListasSrv = j.listas; aOcultosSrv = j.ocultosTodos || {}; aPintarServicios(); gPintar(); }
     if (j.claves) pwEstados(j.claves);
     pintar(j.servicios || []);
-  } catch(e) { aviso("error", "⚠️ Sin conexión. Toca Actualizar registro para reintentar."); }
+  } catch(e) { if (!silencio) aviso("error", "⚠️ Sin conexión. Desliza hacia abajo para reintentar."); }
 }
 function pestana(cual){
   ["cal", "cli", "apu", "aj"].forEach(t => {
@@ -459,11 +459,22 @@ $("btn-actualizar-app").onclick = async () => {
   location.replace(u.toString());
 };
 
+
+let refrescando = false;
+async function refrescar(){
+  if (refrescando || !clave) return;
+  refrescando = true;
+  try { await cargar(true); } catch(e) {} finally { refrescando = false; }
+}
+function puedeAuto(){ return !!clave && document.visibilityState === "visible" && $("modal-edit").classList.contains("oculto") && $("modal-dia").classList.contains("oculto"); }
+document.addEventListener("visibilitychange", () => { if (puedeAuto()) refrescar(); });
+window.addEventListener("focus", () => { if (puedeAuto()) refrescar(); });
+setInterval(() => { if (puedeAuto()) refrescar(); }, 120000);
 { let y0 = null, dy = 0; const ptr = $("ptr");
   const bloqueado = () => !$("modal-edit").classList.contains("oculto") || !$("modal-dia").classList.contains("oculto");
   window.addEventListener("touchstart", e => { y0 = (window.scrollY <= 0 && !bloqueado() && e.touches.length === 1) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
   window.addEventListener("touchmove", e => { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy > 10) { ptr.style.height = Math.min(dy / 2, 56) + "px"; ptr.textContent = dy > 110 ? "⬆️ Suelta para actualizar" : "⬇️ Desliza para actualizar"; } else { ptr.style.height = "0"; } }, { passive: true });
-  window.addEventListener("touchend", () => { if (y0 !== null && dy > 110) { ptr.style.height = "48px"; ptr.textContent = "⏳ Actualizando…"; $("btn-actualizar-app").onclick(); } else { ptr.style.height = "0"; } y0 = null; dy = 0; }, { passive: true });
+  window.addEventListener("touchend", () => { if (y0 !== null && dy > 110) { ptr.style.height = "48px"; ptr.textContent = "⏳ Actualizando registros…"; refrescar().finally(() => { ptr.textContent = "✅ Actualizado"; setTimeout(() => { ptr.style.height = "0"; }, 700); }); } else { ptr.style.height = "0"; } y0 = null; dy = 0; }, { passive: true });
 }
 const WEBS_CLIENTES = { "Richard": "../richard/", "BCN New Logistic": "../bcn/", "Ecomvalue 21": "../ecomvalue/", "Loaner": "../loaner/" };
 let cliSel = "";
