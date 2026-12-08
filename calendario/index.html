@@ -27,6 +27,8 @@
   .acciones button{flex:1; padding:12px; font-size:18px; font-weight:700; border:none; border-radius:12px; cursor:pointer;}
   .ok-btn{background:#1d4d33; color:#b8f0cf;}
   .no-btn{background:#4d2a2a; color:#f3b8b8;}
+  .tarjeta .acciones{flex-wrap:wrap;}
+  .acciones .del-btn{flex:0 0 100%; background:#2c1414; color:#f3b8b8; border:2px solid #5a2a2a; font-size:16px; padding:10px;}
   .estado-pill{display:inline-block; font-size:14px; font-weight:700; padding:3px 10px; border-radius:10px; margin-left:8px;}
   .pill-pend{background:#4d4020; color:#f0dc9a;}
   .pill-acep{background:#12351f; color:#b8f0cf;}
@@ -102,7 +104,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v29 · 7 dic 02:16</div>
+    <div class="pie">Gonpalu 2026 · Calendario v30 · 8 dic 17:10</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -164,7 +166,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v29 · 7 dic
+      Versión: Gonpalu 2026 · Calendario v30 · 8 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -195,7 +197,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v29 · 7 dic 01:30</div>
+    <div class="pie">Gonpalu 2026 · Calendario v30 · 8 dic 17:10</div>
   </div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
@@ -233,6 +235,7 @@ function tarjeta(s, conBotones){
     if (s.estado !== "aceptado") botones.push(["ok-btn", "✅ Aceptar", "aceptar"]);
     if (s.estado !== "rechazado") botones.push(["no-btn", "✖️ Rechazar", "rechazar"]);
     if (s.estado !== "pendiente") botones.push(["", "⏸️ Pendiente", "pendiente"]);
+    botones.push(["del-btn", "🗑️ Borrar", "borrar"]);
     botones.forEach(([cls, txt, a]) => {
       const b = document.createElement("button"); if (cls) b.className = cls; b.textContent = txt;
       b.onclick = () => accion(s.id, a);
@@ -450,13 +453,14 @@ function pintar(lista){
 }
 async function accion(id, cual){
   if (cual === "rechazar" && !confirm("¿Rechazar este servicio?")) return;
+  if (cual === "borrar") { const sv = datosServicios.find(x => x.id === id); if (!confirm("¿Borrar este servicio para siempre?" + (sv ? "\n\n" + sv.cliente + " · " + fmtDia(sv.dia) + "\n" + sv.origen : "") + "\n\nSi estaba aceptado, también se quita de tu calendario.")) return; }
   aviso("info", "⏳ Guardando…");
   try {
     const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(clave) + "&accion=" + cual + "&id=" + encodeURIComponent(id));
     const j = await r.json();
     if (!j.ok) { aviso("error", "⚠️ " + (j.error || "No se pudo guardar.")); return; }
     await cargar();
-    aviso("ok", cual === "aceptar" ? "✅ Aceptado y apuntado en tu calendario del iPhone." : "Servicio rechazado.");
+    aviso("ok", cual === "aceptar" ? "✅ Aceptado y apuntado en tu calendario del iPhone." : cual === "borrar" ? "🗑️ Servicio borrado." : cual === "pendiente" ? "Servicio en pendiente." : "Servicio rechazado.");
   } catch(e) { aviso("error", "⚠️ Sin conexión. Toca Actualizar registro para reintentar."); }
 }
 function entrar(){
