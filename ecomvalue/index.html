@@ -25,6 +25,12 @@
   .chk input:checked::after{content:"✓"; position:absolute; inset:0; color:#13171c; font-size:20px; font-weight:800; line-height:22px; text-align:center;}
   .chk{cursor:pointer;}
   .oculto{display:none !important;}
+  .combo{position:relative;}
+  .combo input{padding-right:58px;}
+  #servicio-flecha{position:absolute; right:6px; top:50%; transform:translateY(-50%); width:46px; height:46px; border:none; background:transparent; color:var(--texto); font-size:22px; cursor:pointer; padding:0;}
+  .combo-menu{position:absolute; left:0; right:0; top:100%; z-index:30; background:var(--campo); border:2px solid var(--borde); border-radius:14px; max-height:260px; overflow:auto; margin-top:4px; box-shadow:0 8px 24px rgba(0,0,0,.5);}
+  .combo-menu div{padding:14px; font-size:19px; border-bottom:1px solid var(--borde); cursor:pointer;}
+  .combo-menu div:last-child{border-bottom:none;}
   button, .card, .cw{touch-action:manipulation; -webkit-tap-highlight-color:rgba(46,196,182,.25);}
   .btn:active, .btn-suave:active, .tab:active, .acciones button:active, .clic .card:active, .mes-nav button:active, .modal-caja button:active{transform:scale(0.96); opacity:.8;}
   .btn:active{background:#1f5c55 !important;}
@@ -109,12 +115,10 @@
     <button class="gest-btn" id="mes-vista" type="button" style="margin-top:12px;"></button>
   </div>
 
+  <h2 style="margin-top:26px;">📨 Solicitar servicio</h2>
   <label for="servicio">Servicio *</label>
-  <select id="servicio"></select>
-  <div id="otro-caja" class="oculto">
-    <input id="servicio-otro" placeholder="Escribe el servicio…" autocomplete="off" style="margin-top:10px;">
-    <label class="chk"><input type="checkbox" id="guardar-serv"> Guardar este servicio en mi lista</label>
-  </div>
+  <div class="combo"><input id="servicio" placeholder="Elige o escribe el servicio…" autocomplete="off"><button type="button" id="servicio-flecha" aria-label="Ver la lista">▾</button><div id="servicio-menu" class="combo-menu oculto"></div></div>
+  <label class="chk oculto" id="guardar-caja"><input type="checkbox" id="guardar-serv"> Guardar este servicio en mi lista</label>
   <button class="gest-btn" id="gest-btn" type="button">Gestionar mis servicios</button>
   <div id="gest-caja" class="oculto"><div class="gest-add"><input id="gest-nuevo" placeholder="Nuevo servicio…" autocomplete="off"><button id="gest-add-btn" type="button">➕ Añadir</button></div><div id="gest-msg" class="gest-nota"></div><div id="gest-lista"></div></div>
   <label for="dia">Día y hora *</label>
@@ -129,14 +133,16 @@
   <button class="btn" id="enviar">📨 Apuntar servicio</button>
   <div id="estado"></div>
   <div class="reg">
-    <h2>📋 Mis servicios</h2>
+    <h2>📋 Registro</h2>
     <button class="btn" id="recargar" style="margin-top:0; padding:12px; font-size:18px;">🔄 Actualizar registro</button>
     <div id="reg-pend"></div>
     <h2>Historial</h2>
     <div id="reg-pasados"></div>
+    <h2>✔️ Terminados</h2>
+    <div id="reg-terminados"></div>
   </div>
   <button class="gest-btn" id="salir" type="button" style="margin:18px auto 0;">Salir</button>
-  <div class="pie">Gonpalu 2026 · v8 · 8 dic 17:55</div>
+  <div class="pie">Gonpalu 2026 · v9 · 8 dic 23:30</div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
   <div class="modal-caja">
@@ -157,16 +163,20 @@ let SRV_SERVIDOR = [];
 let SRV_OCULTOS = [];
 const LS_OCULT = LS_SERV + "-ocultos";
 function ocultosLocal(){ try { return JSON.parse(localStorage.getItem(LS_OCULT)) || []; } catch(e){ return []; } }
-const OTRO = "__otro__";
-function pintarServicios(){
-  const sel = $("servicio"); const antes = sel.value;
-  sel.innerHTML = '<option value="">Elige el servicio…</option>';
-  [...new Set(SERVICIOS_BASE.concat(SRV_SERVIDOR, serviciosExtra()))].filter(v => !SRV_OCULTOS.includes(v) && !ocultosLocal().includes(v)).forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
-  const o2 = document.createElement("option"); o2.value = OTRO; o2.textContent = "✏️ Escribir otro servicio…"; sel.appendChild(o2);
-  if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
+function listaServicios(){ return [...new Set(SERVICIOS_BASE.concat(SRV_SERVIDOR, serviciosExtra()))].filter(v => !SRV_OCULTOS.includes(v) && !ocultosLocal().includes(v)); }
+function esServicioNuevo(v){ v = v.trim().toLowerCase(); return !!v && !listaServicios().some(x => x.toLowerCase() === v); }
+function pintarMenuServ(filtrar){
+  const menu = $("servicio-menu"); const q = filtrar ? $("servicio").value.trim().toLowerCase() : "";
+  const items = listaServicios().filter(v => !q || v.toLowerCase().includes(q));
+  menu.innerHTML = "";
+  items.forEach(v => { const d = document.createElement("div"); d.textContent = v; d.onmousedown = d.ontouchstart = e => { e.preventDefault(); $("servicio").value = v; menu.classList.add("oculto"); avisoNuevo(); }; menu.appendChild(d); });
+  menu.classList.toggle("oculto", !items.length);
 }
-pintarServicios();
-$("servicio").onchange = () => { const o = $("servicio").value === OTRO; $("otro-caja").classList.toggle("oculto", !o); if (o) { $("notas").value = ""; $("servicio-otro").value = ""; setTimeout(() => $("servicio-otro").focus(), 50); } };
+function avisoNuevo(){ const n = esServicioNuevo($("servicio").value); $("guardar-caja").classList.toggle("oculto", !n); if (!n) $("guardar-serv").checked = false; }
+function pintarServicios(){ if (!$("servicio-menu").classList.contains("oculto")) pintarMenuServ($("servicio").value.trim() && esServicioNuevo($("servicio").value) === false ? false : true); avisoNuevo(); }
+$("servicio").oninput = () => { pintarMenuServ(true); avisoNuevo(); };
+$("servicio-flecha").onclick = () => { if ($("servicio-menu").classList.contains("oculto")) pintarMenuServ(false); else $("servicio-menu").classList.add("oculto"); };
+document.addEventListener("click", e => { if (!e.target.closest(".combo")) $("servicio-menu").classList.add("oculto"); });
 { const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset()); $("dia").value = ahora.toISOString().slice(0,16); }
 function aviso(cls, txt){ const e = $("estado"); e.className = cls; e.textContent = txt; }
 function fmtDia(d){ try { let f = new Date(String(d).replace(" ", "T")); if (isNaN(f)) f = new Date(d + "T12:00:00"); if (isNaN(f)) return d; let t = f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" }); if (/\d{1,2}:\d{2}/.test(String(d))) t += " · " + String(f.getHours()).padStart(2,"0") + ":" + String(f.getMinutes()).padStart(2,"0"); return t; } catch(e){ return d; } }
@@ -188,7 +198,7 @@ function tarjeta(sv, pasada){
 }
 async function cargarRegistro(){
   const pend = $("reg-pend"), pas = $("reg-pasados");
-  pend.innerHTML = '<div class="vacio">⏳ Cargando…</div>'; pas.innerHTML = "";
+  pend.innerHTML = '<div class="vacio">⏳ Cargando…</div>'; pas.innerHTML = ""; $("reg-terminados").innerHTML = "";
   try {
     const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(CLAVE) + "&lista=1");
     const j = await r.json();
@@ -196,11 +206,13 @@ async function cargarRegistro(){
     if (j.misServicios) { SRV_SERVIDOR = j.misServicios; SRV_OCULTOS = j.ocultos || []; pintarServicios(); if (!$("gest-caja").classList.contains("oculto")) pintarGestion(); }
     datosServicios = j.servicios; datosOcupados = j.ocupados || []; pintarMes();
     const pends = j.servicios.filter(x => x.estado === "pendiente");
-    const pasados = j.servicios.filter(x => x.estado !== "pendiente");
+    const pasados = j.servicios.filter(x => x.estado !== "pendiente" && !x.hecho);
+    const termin = j.servicios.filter(x => x.estado !== "pendiente" && x.hecho);
     pend.innerHTML = pends.length ? "" : '<div class="vacio">Nada pendiente 🎉</div>';
     pends.forEach(x => pend.appendChild(tarjeta(x, false)));
     pas.innerHTML = pasados.length ? "" : '<div class="vacio">Sin historial todavía.</div>';
     pasados.forEach(x => pas.appendChild(tarjeta(x, true)));
+    const ter = $("reg-terminados"); ter.innerHTML = termin.length ? "" : '<div class="vacio">Ninguno terminado todavía.</div>'; termin.forEach(x => ter.appendChild(tarjeta(x, true)));
   } catch(e) {
     if (String(e.message) === "Clave no válida") { localStorage.removeItem(LSP); CLAVE = ""; mostrarPuerta("La contraseña ya no vale. Escríbela otra vez."); return; }
     pend.innerHTML = '<div class="vacio">El registro estará disponible en cuanto Gonzalo actualice el sistema.</div>';
@@ -338,14 +350,14 @@ $("entrar").onclick = async () => {
 $("recargar").onclick = async () => { const b = $("recargar"); const t = b.textContent; b.textContent = "⏳ Actualizando…"; try { await cargarRegistro(); } finally { b.textContent = t; } };
 if (!CLAVE) mostrarPuerta(); else cargarRegistro();
 $("enviar").onclick = async () => {
-  const esOtro = $("servicio").value === OTRO;
-  const servicio = esOtro ? $("servicio-otro").value.trim() : $("servicio").value;
+  const servicio = $("servicio").value.trim();
+  const esOtro = esServicioNuevo(servicio);
   const notas = $("notas").value.trim();
   const datos = { k: CLAVE, dia: $("dia").value.replace("T", " "),
     origen: servicio, destino: "—",
     cantidad: $("cantidad").value, tipo: "", peso: $("peso").value,
     notas: notas, guardarServicio: (esOtro && $("guardar-serv").checked) ? servicio : "" };
-  if (!servicio) { aviso("error", esOtro ? "⚠️ Escribe el servicio." : "⚠️ Elige el servicio."); return; }
+  if (!servicio) { aviso("error", "⚠️ Elige o escribe el servicio."); return; }
   if (!$("dia").value) { aviso("error", "⚠️ Falta el día y la hora del servicio."); return; }
   if (!datos.cantidad) { aviso("error", "⚠️ Faltan los palets."); return; }
   if (typeof PORTAL_SCRIPT_URL === "undefined") { aviso("error", "⚠️ La web aún no está conectada. Avisa a Gonzalo."); return; }
@@ -357,7 +369,7 @@ $("enviar").onclick = async () => {
       if (esOtro && $("guardar-serv").checked && servicio && !SERVICIOS_BASE.includes(servicio) && !serviciosExtra().includes(servicio)) {
         const ex = serviciosExtra(); ex.push(servicio); localStorage.setItem(LS_SERV, JSON.stringify(ex)); pintarServicios();
       }
-      $("guardar-serv").checked = false; $("servicio-otro").value = ""; $("otro-caja").classList.add("oculto");
+      $("guardar-serv").checked = false; $("guardar-caja").classList.add("oculto");
       $("servicio").value = ""; $("notas").value = ""; $("cantidad").value = ""; $("peso").value = "";
       cargarRegistro(); }
     else if (j.error === "Clave no válida") { localStorage.removeItem(LSP); CLAVE = ""; mostrarPuerta("La contraseña ya no vale. Escríbela otra vez."); }
