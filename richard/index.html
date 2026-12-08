@@ -76,6 +76,10 @@
   .gest-x{flex:none; width:48px; height:48px; border:none; border-radius:12px; background:#3d1d1d; color:#f3b8b8; font-size:22px; cursor:pointer;}
   .gest-x:active{transform:scale(0.92);}
   .gest-nota{opacity:.7; font-size:15px; margin-top:8px;}
+  .gest-add{display:flex; gap:8px; margin-top:10px;}
+  .gest-add input{flex:1; min-width:0;}
+  .gest-add button{flex:none; padding:0 16px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#1d4d33; color:#b8f0cf; cursor:pointer;}
+  .gest-add button:active{transform:scale(0.96); opacity:.8;}
 </style>
 </head>
 <body ontouchstart="">
@@ -112,7 +116,7 @@
     <label class="chk"><input type="checkbox" id="guardar-serv"> Guardar este servicio en mi lista</label>
   </div>
   <button class="gest-btn" id="gest-btn" type="button">Gestionar mis servicios</button>
-  <div id="gest-caja" class="oculto"><div id="gest-lista"></div></div>
+  <div id="gest-caja" class="oculto"><div class="gest-add"><input id="gest-nuevo" placeholder="Nuevo servicio…" autocomplete="off"><button id="gest-add-btn" type="button">➕ Añadir</button></div><div id="gest-msg" class="gest-nota"></div><div id="gest-lista"></div></div>
   <label for="dia">Día y hora *</label>
   <input type="datetime-local" id="dia">
   <label>Palets * y peso (opcional)</label>
@@ -132,7 +136,7 @@
     <div id="reg-pasados"></div>
   </div>
   <button class="gest-btn" id="salir" type="button" style="margin:18px auto 0;">Salir</button>
-  <div class="pie">Gonpalu 2026 · v26 · 8 dic 17:45</div>
+  <div class="pie">Gonpalu 2026 · v27 · 8 dic 17:55</div>
 </main>
 <div id="modal-dia" class="modal-fondo oculto">
   <div class="modal-caja">
@@ -303,6 +307,17 @@ function pintarGestion(){
   if (ocultosLocal().length) { const b = document.createElement("button"); b.type = "button"; b.className = "gest-btn"; b.style.marginLeft = "0"; b.textContent = "Volver a mostrar los quitados"; b.onclick = () => { localStorage.removeItem(LS_OCULT); pintarServicios(); pintarGestion(); }; box.appendChild(b); }
 }
 $("salir").onclick = () => { localStorage.removeItem(LSP); CLAVE = ""; $("pass").value = ""; mostrarPuerta(""); };
+$("gest-add-btn").onclick = () => {
+  const v = $("gest-nuevo").value.trim(); const msg = $("gest-msg");
+  if (!v) { msg.textContent = "Escribe el nombre del servicio."; return; }
+  const visibles = [...new Set(SERVICIOS_BASE.concat(SRV_SERVIDOR, serviciosExtra()))].filter(x => !SRV_OCULTOS.includes(x) && !ocultosLocal().includes(x));
+  if (visibles.some(x => x.toLowerCase() === v.toLowerCase())) { msg.textContent = "Ese servicio ya está en tu lista."; return; }
+  if (SRV_OCULTOS.includes(v)) { msg.textContent = "Ese servicio estaba quitado. Escríbelo al apuntar un pedido."; return; }
+  if (ocultosLocal().includes(v)) localStorage.setItem(LS_OCULT, JSON.stringify(ocultosLocal().filter(x => x !== v)));
+  const ex = serviciosExtra(); if (!ex.includes(v)) { ex.push(v); localStorage.setItem(LS_SERV, JSON.stringify(ex)); }
+  $("gest-nuevo").value = ""; msg.textContent = "✅ Guardado: «" + v + "».";
+  pintarServicios(); pintarGestion();
+};
 $("gest-btn").onclick = () => { const c = $("gest-caja"); c.classList.toggle("oculto"); if (!c.classList.contains("oculto")) pintarGestion(); };
 $("mes-vista").onclick = () => { VISTA_MES = !VISTA_MES; mesVisto = new Date(); mesVisto.setDate(1); pintarMes(); };
 $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
