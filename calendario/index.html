@@ -28,7 +28,14 @@
   .ok-btn{background:#1d4d33; color:#b8f0cf;}
   .no-btn{background:#4d2a2a; color:#f3b8b8;}
   .tarjeta .acciones{flex-wrap:wrap;}
-  .acciones .del-btn{flex:0 0 100%; background:#2c1414; color:#f3b8b8; border:2px solid #5a2a2a; font-size:16px; padding:10px;}
+  .acciones .del-btn{flex:1 1 40%; background:#2c1414; color:#f3b8b8; border:2px solid #5a2a2a; font-size:16px; padding:10px;}
+  .acciones .edit-btn{flex:1 1 40%; background:#2c3640; color:#ece7dd; font-size:16px; padding:10px;}
+  .acciones .hecho-btn{flex:0 0 100%; background:#1a3a5c; color:#cfe4f5; border:2px solid #3d7ab3;}
+  .pill-hecho{background:#1a3a5c; color:#cfe4f5;}
+  .tarjeta.hecha{border-color:#3d7ab3; opacity:.85;}
+  .m-hecho{background:#1a3a5c !important; color:#cfe4f5 !important;}
+  .ed-caja{background:var(--tarjeta); border:2px solid var(--borde); border-radius:16px; max-width:480px; width:100%; max-height:90vh; overflow-y:auto; padding:18px;}
+  .ed-caja h3{margin:0 0 4px; font-size:21px;}
   .estado-pill{display:inline-block; font-size:14px; font-weight:700; padding:3px 10px; border-radius:10px; margin-left:8px;}
   .pill-pend{background:#4d4020; color:#f0dc9a;}
   .pill-acep{background:#12351f; color:#b8f0cf;}
@@ -104,7 +111,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v30 · 8 dic 17:10</div>
+    <div class="pie">Gonpalu 2026 · Calendario v31 · 8 dic 17:20</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -166,7 +173,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v30 · 8 dic
+      Versión: Gonpalu 2026 · Calendario v31 · 8 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -197,9 +204,28 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v30 · 8 dic 17:10</div>
+    <div class="pie">Gonpalu 2026 · Calendario v31 · 8 dic 17:20</div>
   </div>
 </main>
+<div id="modal-edit" class="modal-fondo oculto">
+  <div class="ed-caja">
+    <h3>✏️ Editar servicio</h3>
+    <div id="e-cli" class="info" style="opacity:.8;"></div>
+    <label for="e-servicio">Servicio</label>
+    <input id="e-servicio" autocomplete="off">
+    <label for="e-dia">Día y hora</label>
+    <input type="datetime-local" id="e-dia">
+    <div class="opcional">
+      <div><label for="e-cantidad">Palets</label><input type="number" id="e-cantidad" inputmode="numeric" min="0"></div>
+      <div><label for="e-peso">Peso kg</label><input type="number" id="e-peso" inputmode="decimal" min="0"></div>
+    </div>
+    <label for="e-notas">Notas</label>
+    <textarea id="e-notas" rows="3"></textarea>
+    <div id="e-err" style="color:#f3b8b8; margin-top:10px;"></div>
+    <button class="btn" id="e-guardar" type="button">💾 Guardar cambios</button>
+    <button class="btn btn-suave" id="e-cancelar" type="button">Cancelar</button>
+  </div>
+</div>
 <div id="modal-dia" class="modal-fondo oculto">
   <div class="modal-caja">
     <div class="mtit" id="modal-tit"></div>
@@ -224,7 +250,9 @@ function tarjeta(s, conBotones){
   const pill = s.estado === "pendiente" ? '<span class="estado-pill pill-pend">Pendiente</span>' :
                s.estado === "aceptado" ? '<span class="estado-pill pill-acep">Aceptado</span>' :
                '<span class="estado-pill pill-rech">Rechazado</span>';
-  div.innerHTML = '<div class="cli">' + s.cliente + pill + '</div>' +
+  const pillH = s.hecho ? '<span class="estado-pill pill-hecho">✔ Hecho</span>' : '';
+  if (s.hecho) div.classList.add("hecha");
+  div.innerHTML = '<div class="cli">' + s.cliente + pill + pillH + '</div>' +
     '<div class="dia">' + fmtDia(s.dia) + '</div>' +
     '<div class="det">' + s.origen + (s.destino && s.destino !== '—' ? ' → ' + s.destino : '') + '<br>' +
     (s.cantidad ? s.cantidad + ' ' + (s.tipo || "") + ' · ' : '') + (s.peso ? s.peso + ' kg' : '') +
@@ -235,6 +263,8 @@ function tarjeta(s, conBotones){
     if (s.estado !== "aceptado") botones.push(["ok-btn", "✅ Aceptar", "aceptar"]);
     if (s.estado !== "rechazado") botones.push(["no-btn", "✖️ Rechazar", "rechazar"]);
     if (s.estado !== "pendiente") botones.push(["", "⏸️ Pendiente", "pendiente"]);
+    if (s.estado !== "rechazado") botones.push(["hecho-btn", s.hecho ? "↩️ Quitar marca de terminado" : "✔️ Marcar terminado", s.hecho ? "reabrir" : "terminar"]);
+    botones.push(["edit-btn", "✏️ Editar", "editar"]);
     botones.push(["del-btn", "🗑️ Borrar", "borrar"]);
     botones.forEach(([cls, txt, a]) => {
       const b = document.createElement("button"); if (cls) b.className = cls; b.textContent = txt;
@@ -451,7 +481,38 @@ function pintar(lista){
   hist.forEach(s => gh.appendChild(tarjeta(s, true)));
   if (!hist.length) gh.innerHTML = '<div class="vacio">Todavía no hay servicios.</div>';
 }
+let editId = null, editConHora = true;
+async function backendV5(){ try { const r = await fetch(PORTAL_SCRIPT_URL + "?ping=1"); const j = await r.json(); return (j.v || 0) >= 5; } catch(e){ return false; } }
+function abrirEditar(id){
+  const sv = datosServicios.find(x => x.id === id); if (!sv) return;
+  editId = id; editConHora = /\d{1,2}:\d{2}/.test(String(sv.dia));
+  $("e-cli").textContent = sv.cliente + " · " + (sv.estado || "");
+  $("e-servicio").value = sv.origen || "";
+  const d = diaISO(sv.dia), h = horaDe(sv.dia) || "00:00";
+  $("e-dia").value = d ? d + "T" + h : "";
+  $("e-cantidad").value = sv.cantidad || ""; $("e-peso").value = sv.peso || ""; $("e-notas").value = sv.notas || "";
+  $("e-err").textContent = ""; $("modal-edit").classList.remove("oculto");
+}
+$("e-cancelar").onclick = () => $("modal-edit").classList.add("oculto");
+$("e-guardar").onclick = async () => {
+  const sv = datosServicios.find(x => x.id === editId); if (!sv) return;
+  const servicio = $("e-servicio").value.trim(), dia = $("e-dia").value;
+  if (!servicio) { $("e-err").textContent = "⚠️ Falta el servicio."; return; }
+  if (!dia) { $("e-err").textContent = "⚠️ Falta el día y la hora."; return; }
+  let diaTxt = dia.replace("T", " ");
+  if (!editConHora && /00:00$/.test(diaTxt)) diaTxt = diaTxt.slice(0, 10);
+  const b = $("e-guardar"); b.disabled = true; b.textContent = "⏳ Guardando…"; $("e-err").textContent = "";
+  try {
+    if (!(await backendV5())) { $("e-err").textContent = "⚠️ Aún no está activo: falta actualizar el sistema."; b.disabled = false; b.textContent = "💾 Guardar cambios"; return; }
+    const j = await gPost({ accion: "editar", id: editId, cliente: sv.cliente, dia: diaTxt, origen: servicio, destino: sv.destino || "—", cantidad: $("e-cantidad").value, tipo: sv.tipo || "", peso: $("e-peso").value, notas: $("e-notas").value.trim() });
+    if (!j.ok) { $("e-err").textContent = j.error === "Clave no válida" ? "⚠️ Aún no está activo: falta actualizar el sistema." : "⚠️ " + (j.error || "No se pudo guardar."); }
+    else { $("modal-edit").classList.add("oculto"); await cargar(); aviso("ok", "✅ Servicio actualizado."); }
+  } catch(e) { $("e-err").textContent = "⚠️ Sin conexión. Inténtalo de nuevo."; }
+  b.disabled = false; b.textContent = "💾 Guardar cambios";
+};
 async function accion(id, cual){
+  if (cual === "editar") { abrirEditar(id); return; }
+  if ((cual === "terminar" || cual === "reabrir") && !(await backendV5())) { aviso("error", "⚠️ Aún no está activo: falta actualizar el sistema."); return; }
   if (cual === "rechazar" && !confirm("¿Rechazar este servicio?")) return;
   if (cual === "borrar") { const sv = datosServicios.find(x => x.id === id); if (!confirm("¿Borrar este servicio para siempre?" + (sv ? "\n\n" + sv.cliente + " · " + fmtDia(sv.dia) + "\n" + sv.origen : "") + "\n\nSi estaba aceptado, también se quita de tu calendario.")) return; }
   aviso("info", "⏳ Guardando…");
@@ -460,7 +521,7 @@ async function accion(id, cual){
     const j = await r.json();
     if (!j.ok) { aviso("error", "⚠️ " + (j.error || "No se pudo guardar.")); return; }
     await cargar();
-    aviso("ok", cual === "aceptar" ? "✅ Aceptado y apuntado en tu calendario del iPhone." : cual === "borrar" ? "🗑️ Servicio borrado." : cual === "pendiente" ? "Servicio en pendiente." : "Servicio rechazado.");
+    aviso("ok", cual === "aceptar" ? "✅ Aceptado y apuntado en tu calendario del iPhone." : cual === "borrar" ? "🗑️ Servicio borrado." : cual === "terminar" ? "✔️ Marcado como terminado." : cual === "reabrir" ? "Ya no está marcado como terminado." : cual === "pendiente" ? "Servicio en pendiente." : "Servicio rechazado.");
   } catch(e) { aviso("error", "⚠️ Sin conexión. Toca Actualizar registro para reintentar."); }
 }
 function entrar(){
@@ -497,9 +558,9 @@ function pintarMes(){
     const lista = porHora(porDia[fecha] || []);
     lista.slice(0,2).forEach(s => {
       const ch = document.createElement("div");
-      ch.className = "mchip " + (s.estado === "aceptado" ? "m-acep" : s.estado === "rechazado" ? "m-rech" : "m-pend");
+      ch.className = "mchip " + (s.estado === "aceptado" ? "m-acep" : s.estado === "rechazado" ? "m-rech" : "m-pend") + (s.hecho ? " m-hecho" : "");
       const h = horaDe(s.dia);
-      ch.textContent = (h ? h + " " : "") + s.origen;
+      ch.textContent = (s.hecho ? "✔ " : "") + (h ? h + " " : "") + s.origen;
       c.appendChild(ch);
     });
     if (lista.length > 2){ const mas = document.createElement("div"); mas.className = "mchip mmas"; mas.textContent = "+" + (lista.length - 2); c.appendChild(mas); }
@@ -520,6 +581,7 @@ function textoDia(fecha, lista){
     const hora = String(sv.dia).match(/(\d{1,2}:\d{2})/);
     if (hora) det.push("hora " + hora[1]);
     det.push(sv.estado);
+    if (sv.hecho) det.push("✔ terminado");
     txt += "   " + det.join(" · ") + "\n";
     if (sv.notas) txt += "   Notas: " + sv.notas + "\n";
   });
