@@ -94,6 +94,10 @@
  .gest-fila{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--tarjeta); border:2px solid var(--borde); border-radius:12px; padding:8px 8px 8px 14px; margin-top:8px; font-size:17px;}
   .gest-x{flex:none; width:48px; height:48px; border:none; border-radius:12px; background:#3d1d1d; color:#f3b8b8; font-size:22px; cursor:pointer;}
   .gest-x:active{transform:scale(0.92);}
+  .gest-add{display:flex; gap:8px; margin-top:10px;}
+  .gest-add input{flex:1; min-width:0;}
+  .gest-add button{flex:none; padding:0 16px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#1d4d33; color:#b8f0cf; cursor:pointer;}
+  .gest-add button:active{transform:scale(0.96); opacity:.8;}
 </style>
 </head>
 <body ontouchstart="">
@@ -111,7 +115,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v32 · 8 dic 17:45</div>
+    <div class="pie">Gonpalu 2026 · Calendario v33 · 8 dic 17:55</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -174,7 +178,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v32 · 8 dic
+      Versión: Gonpalu 2026 · Calendario v33 · 8 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -196,8 +200,9 @@
     </div>
     <h2>🗂️ Gestionar listas de servicios</h2>
     <div class="tarjeta info">
-      Elige un cliente y quita con ✕ los servicios guardados que ya no quieras.
+      Elige un cliente. Añade servicios nuevos con ➕ y quita con ✕ los que ya no quieras.
       <select id="g-cliente" style="margin-top:10px;"></select>
+      <div class="gest-add"><input id="g-nuevo" placeholder="Nuevo servicio para este cliente…" autocomplete="off"><button id="g-add" type="button">➕ Añadir</button></div>
       <div id="g-lista"></div>
       <div id="g-aviso" style="margin-top:10px; font-size:17px;"></div>
     </div>
@@ -205,7 +210,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v32 · 8 dic 17:45</div>
+    <div class="pie">Gonpalu 2026 · Calendario v33 · 8 dic 17:55</div>
   </div>
 </main>
 <div id="modal-edit" class="modal-fondo oculto">
@@ -410,6 +415,18 @@ function gPintar(){
     });
   }
 }
+$("g-add").onclick = async () => {
+  const cli = $("g-cliente").value; const av = $("g-aviso"); const v = $("g-nuevo").value.trim();
+  if (!cli) { av.style.color = "#f3b8b8"; av.textContent = "⚠️ Elige primero el cliente."; return; }
+  if (!v) { av.style.color = "#f3b8b8"; av.textContent = "⚠️ Escribe el nombre del servicio."; return; }
+  const ocu = aOcultosSrv[cli] || [];
+  const items = [...new Set((A_BASE[cli] || []).concat(aListasSrv[cli] || [], aServiciosExtra(cli)))].filter(x => !ocu.includes(x));
+  if (items.some(x => x.toLowerCase() === v.toLowerCase())) { av.style.color = "#f3b8b8"; av.textContent = "⚠️ Ese servicio ya está en la lista."; return; }
+  try { if (ocu.includes(v)) { const j = await gPost({ accion: "mostrarServicio", cliente: cli, servicio: v }); if (!j.ok) { av.style.color = "#f3b8b8"; av.textContent = "⚠️ " + (j.error || "No se pudo."); return; } aOcultosSrv[cli] = ocu.filter(x => x !== v); } }
+  catch(e) { av.style.color = "#f3b8b8"; av.textContent = "⚠️ Sin conexión."; return; }
+  aGuardarServicioLocal(cli, v); $("g-nuevo").value = ""; av.style.color = "#b8f0cf"; av.textContent = "✅ Guardado en la lista de " + cli + ": «" + v + "».";
+  aPintarServicios(); gPintar();
+};
 gPintarSel(); $("g-cliente").onchange = gPintar;
 const PW = [["Richard","richard"],["BCN New Logistic","bcn"],["Ecomvalue 21","ecom"],["Loaner","loaner"]];
 function pwEstados(c){ PW.forEach(([n,id]) => { $("pw-est-"+id).textContent = c ? (c[n] ? "· ✅ con contraseña" : "· sin contraseña todavía") : ""; }); }
