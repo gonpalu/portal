@@ -115,10 +115,10 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v35 · 8 dic 23:30</div>
+    <div class="pie">Gonpalu 2026 · Calendario v36 · 8 dic 23:40</div>
   </div>
   <div id="vista-lista" class="oculto">
-    <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
+    <div id="aviso-pend" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
     <div id="aviso"></div>
     <div class="tabs">
       <button class="tab activa" id="tab-cal" type="button">📅 Calendario</button>
@@ -212,7 +212,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v35 · 8 dic 23:30</div>
+    <div class="pie">Gonpalu 2026 · Calendario v36 · 8 dic 23:40</div>
   </div>
 </main>
 <div id="modal-edit" class="modal-fondo oculto">
@@ -484,6 +484,7 @@ function pintar(lista){
   const pends = porHora(lista.filter(s => s.estado === "pendiente"));
   const gp = $("pendientes"); gp.innerHTML = "";
   pends.forEach(s => gp.appendChild(tarjeta(s, true)));
+  { const av = $("aviso-pend"); av.textContent = "🔴 " + pends.length + (pends.length === 1 ? " solicitud pendiente" : " solicitudes pendientes") + " de aceptar o rechazar"; av.classList.toggle("oculto", !pends.length); }
   if (!pends.length) gp.innerHTML = '<div class="vacio">Nada pendiente 🎉</div>';
   const reg = porHora(lista.filter(s => !s.hecho));
   const gr = $("registro"); gr.innerHTML = "";
@@ -657,7 +658,7 @@ $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pinta
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
 selFecha = diaISO(new Date().toISOString());
 pintarMes();
-$("btn-actualizar").onclick = async () => { const b = $("btn-actualizar"); b.textContent = "⏳ Actualizando…"; try { await cargar(); } finally { b.textContent = "🔄 Actualizar registro"; } };
+$("aviso-pend").onclick = () => { const h = $("pendientes"); if (h) h.scrollIntoView({behavior:"smooth", block:"start"}); };
 entrar();
 </script>
 </body>
