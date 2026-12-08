@@ -111,7 +111,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v31 · 8 dic 17:20</div>
+    <div class="pie">Gonpalu 2026 · Calendario v32 · 8 dic 17:45</div>
   </div>
   <div id="vista-lista" class="oculto">
     <button class="btn btn-suave" id="btn-actualizar" style="margin-top:0">🔄 Actualizar registro</button>
@@ -130,6 +130,7 @@
       <button id="mes-sig" type="button">▶</button>
     </div>
     <div id="mes-grid"></div>
+    <button class="btn btn-suave" id="mes-vista" type="button" style="margin-top:12px;"></button>
   </div>
     <h2>Solicitudes pendientes</h2>
     <div id="pendientes"></div>
@@ -173,7 +174,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v31 · 8 dic
+      Versión: Gonpalu 2026 · Calendario v32 · 8 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -204,7 +205,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v31 · 8 dic 17:20</div>
+    <div class="pie">Gonpalu 2026 · Calendario v32 · 8 dic 17:45</div>
   </div>
 </main>
 <div id="modal-edit" class="modal-fondo oculto">
@@ -534,6 +535,7 @@ $("btn-clave").onclick = () => { clave = $("clave").value.trim(); localStorage.s
 
 let mesVisto = new Date(); mesVisto.setDate(1);
 let datosServicios = [];
+let VISTA_MES = false;
 let selFecha = null;
 function diaISO(d){ if (!d) return ""; const s = String(d); const m = s.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; const f = new Date(s); if (isNaN(f)) return ""; return f.getFullYear() + "-" + String(f.getMonth()+1).padStart(2,"0") + "-" + String(f.getDate()).padStart(2,"0"); }
 function horaDe(d){ const m = String(d).match(/(\d{1,2}):(\d{2})/); return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
@@ -541,17 +543,27 @@ function porHora(lista){ return lista.slice().sort((a, b) => String(a.dia) < Str
 function pintarMes(){
   const y = mesVisto.getFullYear(), m = mesVisto.getMonth();
   const tit = mesVisto.toLocaleDateString("es-ES", { month:"long", year:"numeric" });
-  $("mes-titulo").textContent = tit.charAt(0).toUpperCase() + tit.slice(1);
+  $("mes-titulo").textContent = VISTA_MES ? tit.charAt(0).toUpperCase() + tit.slice(1) : "Próximas dos semanas";
+  $("mes-ant").style.visibility = $("mes-sig").style.visibility = VISTA_MES ? "visible" : "hidden";
+  $("mes-vista").textContent = VISTA_MES ? "📅 Ver solo dos semanas" : "📅 Ver el mes completo";
   const porDia = {};
   datosServicios.forEach(s => { const d = diaISO(s.dia); if (!d) return; (porDia[d] = porDia[d] || []).push(s); });
   const grid = $("mes-grid"); grid.innerHTML = "";
   ["L","M","X","J","V","S","D"].forEach(d => { const h = document.createElement("div"); h.className = "mwd"; h.textContent = d; grid.appendChild(h); });
-  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
-  const diasEnMes = new Date(y, m+1, 0).getDate();
-  for (let i = 0; i < offset; i++){ const e = document.createElement("div"); e.className = "mdia fuera"; grid.appendChild(e); }
   const hoy = diaISO(new Date().toISOString());
-  for (let d = 1; d <= diasEnMes; d++){
-    const fecha = y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+  const celdas = [];
+  if (VISTA_MES) {
+    const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+    const diasEnMes = new Date(y, m+1, 0).getDate();
+    for (let i = 0; i < offset; i++) celdas.push(null);
+    for (let d = 1; d <= diasEnMes; d++) celdas.push({ fecha: y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0"), d: d });
+  } else {
+    const t0 = new Date(); t0.setHours(12, 0, 0, 0); t0.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
+    for (let i = 0; i < 14; i++) { const dd = new Date(t0); dd.setDate(t0.getDate() + i); celdas.push({ fecha: dd.getFullYear() + "-" + String(dd.getMonth()+1).padStart(2,"0") + "-" + String(dd.getDate()).padStart(2,"0"), d: dd.getDate(), etq: (i === 0 || dd.getDate() === 1) ? dd.toLocaleDateString("es-ES", { month:"short" }).replace(".", "") : "" }); }
+  }
+  for (const cel of celdas){
+    if (!cel){ const e = document.createElement("div"); e.className = "mdia fuera"; grid.appendChild(e); continue; }
+    const fecha = cel.fecha, d = cel.d + (cel.etq ? " " + cel.etq : "");
     const c = document.createElement("div"); c.className = "mdia" + (fecha === hoy ? " hoy" : "") + (fecha === selFecha ? " sel" : "");
     c.innerHTML = '<div class="mnum">' + d + '</div>';
     c.onclick = () => { selFecha = fecha; pintarMes(); abrirDia(fecha); };
@@ -608,6 +620,7 @@ $("modal-enviar").onclick = async () => {
   if (navigator.share) { try { await navigator.share({ text: txt }); } catch(e){} }
   else { window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank"); }
 };
+$("mes-vista").onclick = () => { VISTA_MES = !VISTA_MES; mesVisto = new Date(); mesVisto.setDate(1); pintarMes(); };
 $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pintarMes(); };
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
 selFecha = diaISO(new Date().toISOString());
