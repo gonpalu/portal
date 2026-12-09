@@ -118,7 +118,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v44 · 9 dic 14:36</div>
+    <div class="pie">Gonpalu 2026 · Calendario v45 · 9 dic 20:40</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-rev" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -218,7 +218,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v44 · 9 dic 14:36</div>
+    <div class="pie">Gonpalu 2026 · Calendario v45 · 9 dic 20:40</div>
   </div>
 </main>
 <div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
@@ -734,8 +734,8 @@ $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pinta
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
 selFecha = diaISO(new Date().toISOString());
 pintarMes();
-$("aviso-rev").onclick = () => { const t = document.querySelector(".tarjeta.rev"); if (t) t.scrollIntoView({behavior:"smooth", block:"center"}); };
-$("aviso-pend").onclick = () => { const h = $("pendientes"); if (h) h.scrollIntoView({behavior:"smooth", block:"start"}); };
+$("aviso-rev").onclick = () => { pestana("cal"); setTimeout(() => { const t = document.querySelector(".tarjeta.rev"); if (t) t.scrollIntoView({behavior:"smooth", block:"center"}); }, 150); };
+$("aviso-pend").onclick = () => { pestana("cal"); setTimeout(() => { const h = $("pendientes"); if (h) { const p = h.previousElementSibling; (p && p.tagName === "H2" ? p : h).scrollIntoView({behavior:"smooth", block:"start"}); } }, 150); };
 entrar();
 /* ===== Dictado: rellenar el formulario de Apuntar desde una frase ===== */
 const D_NUM = {cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintiun:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,trescientos:300,cuatrocientos:400,quinientos:500,seiscientos:600,setecientos:700,ochocientos:800,novecientos:900};
@@ -925,7 +925,7 @@ function dRellenar(){
   const caja = document.createElement("div"); caja.id = "d-caja"; caja.className = "d-caja";
   caja.innerHTML = '<label for="d-texto">🎙️ Dictar el servicio</label>' +
     '<textarea id="d-texto" rows="3" placeholder="Toca aquí y usa el micro del teclado. Ej.: apunta un aviso para BCN de lanzadera Rhenus para esta tarde a las cinco, unos 18 palets"></textarea>' +
-    '<div class="d-fila"><button class="btn" id="d-rellenar" type="button">✨ Rellenar formulario</button><button class="btn-suave oculto" id="d-mic" type="button">🎙️ Dictar</button></div>' +
+    '<div class="d-fila"><button class="btn" id="d-rellenar" type="button">✨ Rellenar formulario</button><button class="btn-suave" id="d-limpiar" type="button">🧹 Limpiar formulario</button></div>' +
     '<div id="d-res"></div>';
   const h2 = document.querySelector("#sec-apu h2"); h2.parentNode.insertBefore(caja, h2.nextSibling);
   const st = document.createElement("style");
@@ -933,20 +933,17 @@ function dRellenar(){
   document.head.appendChild(st);
   $("d-rellenar").onclick = dRellenar;
   ["a-cliente","a-servicio","a-servicio-otro","a-dia","a-cantidad"].forEach(id => { ["focus","input","change"].forEach(ev => $(id).addEventListener(ev, () => $(id).classList.remove("dud"))); });
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (SR) {
-    $("d-mic").classList.remove("oculto");
-    $("d-mic").onclick = () => {
-      try {
-        const rec = new SR(); rec.lang = "es-ES"; rec.interimResults = false; rec.maxAlternatives = 1;
-        $("d-mic").textContent = "🎙️ Escuchando…";
-        rec.onresult = e => { $("d-texto").value = e.results[0][0].transcript; dRellenar(); };
-        rec.onerror = () => { $("d-res").innerHTML = "<div class='d-mal'>❗ El dictado directo no funciona aquí. Usa el micro del teclado.</div>"; };
-        rec.onend = () => { $("d-mic").textContent = "🎙️ Dictar"; };
-        rec.start();
-      } catch (e) { $("d-res").innerHTML = "<div class='d-mal'>❗ El dictado directo no funciona aquí. Usa el micro del teclado.</div>"; }
-    };
-  }
+  $("d-limpiar").onclick = () => {
+    $("d-texto").value = ""; $("d-res").innerHTML = "";
+    $("a-cliente").value = ""; $("a-cliente").onchange();
+    $("a-cliente-otro").value = ""; $("a-servicio-otro").value = "";
+    $("a-servicio").value = ""; $("a-servicio").onchange();
+    $("a-cantidad").value = ""; $("a-peso").value = ""; $("a-notas").value = "";
+    $("a-guardar-serv").checked = false;
+    document.querySelectorAll("#a-alb-file").forEach(f => { f.value = ""; });
+    const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset()); $("a-dia").value = ahora.toISOString().slice(0,16);
+    document.querySelectorAll("#sec-apu .dud").forEach(e => e.classList.remove("dud"));
+  };
   const orig = $("a-enviar").onclick;
   $("a-enviar").onclick = async ev => {
     if (document.querySelector("#sec-apu .dud")) { aviso("error", "⚠️ Revisa lo marcado en rojo antes de apuntar."); return; }
