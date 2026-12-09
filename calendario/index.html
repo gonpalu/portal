@@ -118,7 +118,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v41 · 9 dic 00:55</div>
+    <div class="pie">Gonpalu 2026 · Calendario v42 · 9 dic 14:25</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-rev" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -218,7 +218,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v41 · 9 dic 00:55</div>
+    <div class="pie">Gonpalu 2026 · Calendario v42 · 9 dic 14:25</div>
   </div>
 </main>
 <div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
@@ -737,6 +737,216 @@ pintarMes();
 $("aviso-rev").onclick = () => { const t = document.querySelector(".tarjeta.rev"); if (t) t.scrollIntoView({behavior:"smooth", block:"center"}); };
 $("aviso-pend").onclick = () => { const h = $("pendientes"); if (h) h.scrollIntoView({behavior:"smooth", block:"start"}); };
 entrar();
+/* ===== Dictado: rellenar el formulario de Apuntar desde una frase ===== */
+const D_NUM = {cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintiun:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,trescientos:300,cuatrocientos:400,quinientos:500,seiscientos:600,setecientos:700,ochocientos:800,novecientos:900};
+const D_DIAS = {domingo:0,lunes:1,martes:2,miercoles:3,jueves:4,viernes:5,sabado:6};
+const D_MESES = {enero:0,febrero:1,marzo:2,abril:3,mayo:4,junio:5,julio:6,agosto:7,septiembre:8,setiembre:8,octubre:9,noviembre:10,diciembre:11};
+function dNorm(s){
+  return String(s).toLowerCase().replace(/[áàäâ]/g,"a").replace(/[éèëê]/g,"e").replace(/[íìïî]/g,"i").replace(/[óòöô]/g,"o").replace(/[úùüû]/g,"u").replace(/ñ/g,"n")
+    .replace(/[,;¡!¿?"]/g," ").replace(/\.(?!\d)/g," ").replace(/\s+/g," ").trim();
+}
+function dNumeros(t){
+  const tk = t.split(" "); const out = []; let i = 0;
+  const esN = w => Object.prototype.hasOwnProperty.call(D_NUM, w) || w === "mil";
+  while (i < tk.length) {
+    if (!esN(tk[i])) { out.push(tk[i]); i++; continue; }
+    let total = 0, cur = 0, j = i;
+    while (j < tk.length) {
+      const w = tk[j];
+      if (w === "mil") { total += (cur || 1) * 1000; cur = 0; j++; }
+      else if (Object.prototype.hasOwnProperty.call(D_NUM, w)) { cur += D_NUM[w]; j++; }
+      else if (w === "y" && j + 1 < tk.length && Object.prototype.hasOwnProperty.call(D_NUM, tk[j+1]) && D_NUM[tk[j+1]] < 10 && cur >= 20) { j++; }
+      else break;
+    }
+    out.push(String(total + cur)); i = j;
+  }
+  return out.join(" ");
+}
+function dPad(n){ return ("0" + n).slice(-2); }
+function dISO(d){ return d.getFullYear() + "-" + dPad(d.getMonth()+1) + "-" + dPad(d.getDate()); }
+function dInterpretar(orig, clientes, servicios, hoy){
+  const r = { cliente:null, servicio:null, dia:null, hora:null, cantidad:null, peso:null, notas:[], dudas:{}, ok:{} };
+  let t0 = dNorm(orig);
+  // notas y destino (se toman del texto original, sin tocarlas)
+  const trozos = [];
+  let m = t0.match(/\bnotas?\b (.+)$/);
+  if (m) { trozos.push(orig.length === t0.length ? orig.slice(m.index + m[0].length - m[1].length).trim() : m[1]); t0 = t0.slice(0, m.index).trim(); }
+  m = t0.match(/\bdestino\b ((?:(?!\b(?:palets?|pales|kilos?|kg|toneladas?|cantidad|peso|hoy|manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo|a las|a la|para el|el dia)\b|\d).)+)/);
+  if (m) { r.notas.push("Destino: " + m[1].trim()); t0 = (t0.slice(0, m.index) + " " + t0.slice(m.index + m[0].length)).replace(/\s+/g," ").trim(); }
+  if (trozos.length) r.notas.push(trozos[0]);
+  const aprox = /\b(unos|unas|aprox\w*|mas o menos|alrededor de|en torno a)\b/.test(t0);
+  let t = dNumeros(t0);
+
+  // CLIENTE
+  const toks = new Set(t.split(" "));
+  const cands = clientes.filter(c => {
+    const n = dNorm(c); const w = n.split(" ").filter(x => x.length >= 3 && !/^\d+$/.test(x));
+    return t.indexOf(n) >= 0 || (w.length && toks.has(w[0]));
+  });
+  if (cands.length === 1) { r.cliente = cands[0]; r.ok.cliente = true; }
+  else if (cands.length > 1) r.dudas.cliente = "¿Cuál de estos clientes? " + cands.join(" / ");
+  else r.dudas.cliente = "No reconozco el cliente.";
+
+  // PERIODO (mañana/tarde/noche)
+  let per = null;
+  if (/\b(de|por|en) la manana\b|\bpor la manana\b|\besta manana\b/.test(t)) { per = "am"; t = t.replace(/\b(de|por|en) la manana\b|\besta manana\b/g, " "); }
+  if (/\b(de|por|en) la tarde\b|\besta tarde\b/.test(t)) { per = "pm"; t = t.replace(/\b(de|por|en) la tarde\b|\besta tarde\b/g, " ESTATARDE "); }
+  if (/\b(de|por|en) la noche\b|\besta noche\b/.test(t)) { per = "pm"; t = t.replace(/\b(de|por|en) la noche\b|\besta noche\b/g, " ESTATARDE "); }
+  if (/\bmediodia\b/.test(t)) { per = "md"; }
+  const esTarde = /ESTATARDE/.test(t);
+  t = t.replace(/ESTATARDE/g, " ").replace(/\s+/g," ");
+  if (esTarde && !/\b(manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(t)) r.diaImplicito = "hoy";
+
+  // HORA
+  let h = null, mi = 0, hDet = null;
+  let mh;
+  if ((mh = t.match(/\b(\d{1,2})[:h](\d{2})\b/))) { h = +mh[1]; mi = +mh[2]; hDet = mh[0]; r.h24 = (mh[1].length === 2 && +mh[1] >= 13) || mh[1] === "00"; }
+  else if ((mh = t.match(/\ba las? (\d{1,2})(?: (y media|y cuarto|menos cuarto|y (\d{1,2})|menos (\d{1,2})))?(?= |$)/))) {
+    h = +mh[1]; hDet = mh[0];
+    if (mh[2] === "y media") mi = 30; else if (mh[2] === "y cuarto") mi = 15;
+    else if (mh[2] === "menos cuarto") { mi = 45; h = h - 1; }
+    else if (mh[3]) mi = +mh[3]; else if (mh[4]) { mi = 60 - +mh[4]; h = h - 1; }
+  } else if ((mh = t.match(/\b(\d{1,2}) horas\b/))) { h = +mh[1]; hDet = mh[0]; }
+  if (h === null && per === "md") { h = 12; }
+  if (h !== null) {
+    if (h < 0 || h > 24 || mi > 59) { r.dudas.hora = "No entiendo la hora."; h = null; }
+    else {
+      if (h === 24) h = 0;
+      if (per === "pm" && h < 12) h += 12;
+      if (esTarde && h < 12) h += 12;
+      const claro = per !== null || esTarde || h >= 12 || h === 0 || r.h24;
+      r.hora = dPad(h) + ":" + dPad(mi);
+      if (!claro) r.dudas.hora = "Hora " + r.hora + ": ¿de la mañana o de la tarde?";
+      else r.ok.hora = true;
+      if (hDet) t = t.replace(hDet, " ");
+    }
+  } else if (!r.dudas.hora) r.dudas.hora = "No he oído la hora.";
+
+  // DIA
+  let d = null; const hoy0 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  let md;
+  if (/\bpasado manana\b/.test(t)) { d = new Date(hoy0); d.setDate(d.getDate() + 2); }
+  else if (/\bmanana\b/.test(t)) { d = new Date(hoy0); d.setDate(d.getDate() + 1); }
+  else if (/\bhoy\b/.test(t) || r.diaImplicito) { d = new Date(hoy0); }
+  else if ((md = t.match(/\b(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?\b/))) {
+    d = new Date(hoy0.getFullYear(), +md[2] - 1, +md[1]);
+    if (md[3]) d.setFullYear(+md[3] < 100 ? 2000 + +md[3] : +md[3]); else if (d < hoy0) d.setFullYear(d.getFullYear() + 1);
+  }
+  else if ((md = t.match(/\b(?:el )?(?:dia )?(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/))) {
+    d = new Date(hoy0.getFullYear(), D_MESES[md[2]], +md[1]); if (d < hoy0) d.setFullYear(d.getFullYear() + 1);
+  }
+  else if ((md = t.match(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/))) {
+    const objetivo = D_DIAS[md[1]]; let dif = (objetivo - hoy0.getDay() + 7) % 7;
+    if (dif === 0) { dif = 7; r.dudas.dia = "Hoy es " + md[1] + ": ¿hoy o el de la semana que viene?"; }
+    d = new Date(hoy0); d.setDate(d.getDate() + dif);
+  }
+  else if ((md = t.match(/\b(?:el|dia) (\d{1,2})\b(?! ?(?:palets?|pales|kilos?|kg|toneladas?|tn|bultos|unidades))/))) {
+    d = new Date(hoy0.getFullYear(), hoy0.getMonth(), +md[1]);
+    if (d < hoy0) d.setMonth(d.getMonth() + 1);
+    r.dudas.dia = "Dijiste solo «el " + md[1] + "»: ¿de qué mes? Pongo " + dISO(d) + ".";
+  }
+  if (d) { r.dia = dISO(d); if (!r.dudas.dia) r.ok.dia = true; }
+  else r.dudas.dia = "No he oído el día.";
+
+  // CANTIDAD
+  let mc;
+  if ((mc = t.match(/\b(\d+) ?(?:palets?|pales|palet|bultos|unidades)\b/)) || (mc = t.match(/\bcantidad (\d+)\b/))) { r.cantidad = mc[1]; r.ok.cantidad = true; if (aprox) r.notas.push("Cantidad aproximada"); t = t.replace(mc[0], " "); }
+  else r.dudas.cantidad = "No he oído los palets.";
+
+  // PESO (opcional)
+  let mp;
+  if ((mp = t.match(/\b(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?|\d+(?:\.\d+)?) ?(kilos?|kg|kgs|kilogramos|toneladas?|tn)\b/))) {
+    let v = mp[1];
+    if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ""); else v = v.replace(",", ".");
+    let num = parseFloat(v); if (/^(tonelada|toneladas|tn)$/.test(mp[2])) num = num * 1000;
+    r.peso = String(Math.round(num * 100) / 100); r.ok.peso = true; t = t.replace(mp[0], " ");
+  }
+
+  // SERVICIO (solo los de la lista de ese cliente)
+  if (r.cliente) {
+    const vacio = servicios.length === 0;
+    const pal = x => dNorm(x).split(" ").filter(w => w.length >= 4);
+    const rh = x => x.replace(/rh/g, "r").replace(/h/g, "").replace(/v/g, "b").replace(/z/g, "s");
+    const lev = (a, b) => { const d = []; for (let i = 0; i <= a.length; i++) { d[i] = [i]; } for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); return d[a.length][b.length]; };
+    const oidos = [];
+    const hay = w => { const tk = t.split(" "); let mejor = null; for (const x of tk) { if (x.length < 3) continue; if (x === w) return true; const lim = w.length >= 8 ? 2 : 1; if (Math.abs(x.length - w.length) <= 1 && lev(rh(x), rh(w)) <= lim) mejor = x; } if (mejor) { oidos.push(mejor); return true; } return false; };
+    const comp = servicios.map(s => { const ws = pal(s); const n = ws.filter(hay).length; return { s, ws, n, todo: ws.length > 0 && n === ws.length }; });
+    const llenos = comp.filter(c => c.todo).sort((a, b) => b.ws.length - a.ws.length);
+    if (llenos.length && (llenos.length === 1 || llenos[0].ws.length > llenos[1].ws.length)) { r.servicio = llenos[0].s; r.ok.servicio = true; r.oido = oidos.length ? oidos[0] : null; }
+    else if (llenos.length) r.dudas.servicio = "¿Cuál servicio? " + llenos.map(c => c.s).join(" / ");
+    else {
+      const parc = comp.filter(c => c.n > 0);
+      r.dudas.servicio = vacio ? "Ese cliente no tiene servicios en la lista." : (parc.length ? "¿Cuál servicio? " + parc.map(c => c.s).join(" / ") : "No reconozco el servicio en su lista.");
+    }
+  } else r.dudas.servicio = "Primero hace falta el cliente.";
+  return r;
+}
+
+function dMarcar(id, malo){ const e = $(id); if (e) e.classList.toggle("dud", !!malo); }
+function dRellenar(){
+  const texto = $("d-texto").value.trim();
+  const res = $("d-res");
+  if (!texto) { res.innerHTML = ""; return; }
+  const clientes = aClientes();
+  // servicios del cliente: probar con cada candidato para elegir primero el cliente
+  let r = dInterpretar(texto, clientes, [], new Date());
+  if (r.cliente) {
+    $("a-cliente").value = r.cliente; $("a-cliente").onchange();
+    const lista = [...$("a-servicio").options].map(o => o.value).filter(v => v && v !== A_OTRO);
+    r = dInterpretar(texto, clientes, lista, new Date());
+  }
+  if (r.servicio) { $("a-servicio").value = r.servicio; $("a-servicio").onchange(); }
+  else if (r.cliente) { $("a-servicio").value = ""; }
+  if (r.dia || r.hora) {
+    const cur = $("a-dia").value || ""; const dd = r.dia || cur.slice(0, 10); const hh = r.hora || (cur.slice(11, 16) || "00:00");
+    $("a-dia").value = dd + "T" + hh;
+  }
+  if (r.cantidad) $("a-cantidad").value = r.cantidad;
+  if (r.peso) $("a-peso").value = r.peso;
+  if (r.notas.length) $("a-notas").value = r.notas.join(". ");
+  dMarcar("a-cliente", !r.cliente); dMarcar("a-servicio", !r.servicio);
+  dMarcar("a-dia", r.dudas.dia || r.dudas.hora); dMarcar("a-cantidad", !r.cantidad);
+  const lineas = [];
+  const ok = (k, v) => r.ok[k] ? "<div class='d-ok'>✔️ " + k + ": " + v + "</div>" : "";
+  lineas.push(ok("cliente", r.cliente), ok("servicio", r.servicio ? r.servicio + (r.oido ? " (entendí «" + r.oido + "»)" : "") : ""), ok("día", r.dia), ok("hora", r.hora), ok("cantidad", r.cantidad), ok("peso", r.peso ? r.peso + " kg" : ""));
+  Object.keys(r.dudas).forEach(k => { if (k !== "peso") lineas.push("<div class='d-mal'>❗ " + r.dudas[k] + "</div>"); });
+  res.innerHTML = lineas.join("") + (Object.keys(r.dudas).length ? "<div class='d-nota'>Corrige lo marcado en rojo y pulsa Apuntar. No se apunta nada solo.</div>" : "<div class='d-nota'>Revisa y pulsa Apuntar.</div>");
+  return r;
+}
+(function(){
+  const caja = document.createElement("div"); caja.id = "d-caja"; caja.className = "d-caja";
+  caja.innerHTML = '<label for="d-texto">🎙️ Dictar el servicio</label>' +
+    '<textarea id="d-texto" rows="3" placeholder="Toca aquí y usa el micro del teclado. Ej.: apunta un aviso para BCN de lanzadera Rhenus para esta tarde a las cinco, unos 18 palets"></textarea>' +
+    '<div class="d-fila"><button class="btn" id="d-rellenar" type="button">✨ Rellenar formulario</button><button class="btn-suave oculto" id="d-mic" type="button">🎙️ Dictar</button></div>' +
+    '<div id="d-res"></div>';
+  const h2 = document.querySelector("#sec-apu h2"); h2.parentNode.insertBefore(caja, h2.nextSibling);
+  const st = document.createElement("style");
+  st.textContent = ".d-caja{background:#1d2630;border-radius:14px;padding:12px;margin-bottom:14px;} .d-caja textarea{width:100%;} .d-fila{display:flex;gap:8px;margin-top:8px;} .d-fila button{flex:1;} .dud{border:2px solid #e5484d !important;background:#3a1a1c !important;} .d-ok{color:#b8f0cf;margin-top:4px;} .d-mal{color:#ff9a9a;margin-top:4px;font-weight:700;} .d-nota{opacity:.8;margin-top:8px;font-size:15px;}";
+  document.head.appendChild(st);
+  $("d-rellenar").onclick = dRellenar;
+  ["a-cliente","a-servicio","a-dia","a-cantidad"].forEach(id => { ["focus","input","change"].forEach(ev => $(id).addEventListener(ev, () => $(id).classList.remove("dud"))); });
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    $("d-mic").classList.remove("oculto");
+    $("d-mic").onclick = () => {
+      try {
+        const rec = new SR(); rec.lang = "es-ES"; rec.interimResults = false; rec.maxAlternatives = 1;
+        $("d-mic").textContent = "🎙️ Escuchando…";
+        rec.onresult = e => { $("d-texto").value = e.results[0][0].transcript; dRellenar(); };
+        rec.onerror = () => { $("d-res").innerHTML = "<div class='d-mal'>❗ El dictado directo no funciona aquí. Usa el micro del teclado.</div>"; };
+        rec.onend = () => { $("d-mic").textContent = "🎙️ Dictar"; };
+        rec.start();
+      } catch (e) { $("d-res").innerHTML = "<div class='d-mal'>❗ El dictado directo no funciona aquí. Usa el micro del teclado.</div>"; }
+    };
+  }
+  const orig = $("a-enviar").onclick;
+  $("a-enviar").onclick = async ev => {
+    if (document.querySelector("#sec-apu .dud")) { aviso("error", "⚠️ Revisa lo marcado en rojo antes de apuntar."); return; }
+    const r = await orig(ev);
+    if ($("a-cantidad").value === "") { $("d-texto").value = ""; $("d-res").innerHTML = ""; }
+    return r;
+  };
+})();
 </script>
 </body>
 </html>
