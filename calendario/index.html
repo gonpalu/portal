@@ -118,7 +118,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v43 · 9 dic 14:32</div>
+    <div class="pie">Gonpalu 2026 · Calendario v44 · 9 dic 14:36</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-rev" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -218,7 +218,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v43 · 9 dic 14:32</div>
+    <div class="pie">Gonpalu 2026 · Calendario v44 · 9 dic 14:36</div>
   </div>
 </main>
 <div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
@@ -915,8 +915,8 @@ function dRellenar(){
   dMarcar("a-cliente", !r.cliente); dMarcar("a-servicio", !r.servicio); dMarcar("a-servicio-otro", !r.servicio && r.servicioNuevo);
   dMarcar("a-dia", r.dudas.dia || r.dudas.hora); dMarcar("a-cantidad", !r.cantidad);
   const lineas = [];
-  const ok = (k, v) => r.ok[k] ? "<div class='d-ok'>✔️ " + k + ": " + v + "</div>" : "";
-  lineas.push(ok("cliente", r.cliente), ok("servicio", r.servicio ? r.servicio + (r.oido ? " (entendí «" + r.oido + "»)" : "") : ""), ok("día", r.dia), ok("hora", r.hora), ok("cantidad", r.cantidad), ok("peso", r.peso ? r.peso + " kg" : ""));
+  const ok = (k, v, lab) => r.ok[k] ? "<div class='d-ok'>✔️ " + (lab || k) + ": " + v + "</div>" : "";
+  lineas.push(ok("cliente", r.cliente), ok("servicio", r.servicio ? r.servicio + (r.oido ? " (entendí «" + r.oido + "»)" : "") : ""), ok("dia", r.dia, "día"), ok("hora", r.hora), ok("cantidad", r.cantidad), ok("peso", r.peso ? r.peso + " kg" : ""));
   Object.keys(r.dudas).forEach(k => { if (k !== "peso") lineas.push("<div class='d-mal'>❗ " + r.dudas[k] + "</div>"); });
   res.innerHTML = lineas.join("") + (Object.keys(r.dudas).length ? "<div class='d-nota'>Corrige lo marcado en rojo y pulsa Apuntar. No se apunta nada solo.</div>" : "<div class='d-nota'>Revisa y pulsa Apuntar.</div>");
   return r;
