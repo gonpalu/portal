@@ -118,7 +118,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v42 · 9 dic 14:25</div>
+    <div class="pie">Gonpalu 2026 · Calendario v43 · 9 dic 14:32</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-rev" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -218,7 +218,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v42 · 9 dic 14:25</div>
+    <div class="pie">Gonpalu 2026 · Calendario v43 · 9 dic 14:32</div>
   </div>
 </main>
 <div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
@@ -876,7 +876,14 @@ function dInterpretar(orig, clientes, servicios, hoy){
     else if (llenos.length) r.dudas.servicio = "¿Cuál servicio? " + llenos.map(c => c.s).join(" / ");
     else {
       const parc = comp.filter(c => c.n > 0);
-      r.dudas.servicio = vacio ? "Ese cliente no tiene servicios en la lista." : (parc.length ? "¿Cuál servicio? " + parc.map(c => c.s).join(" / ") : "No reconozco el servicio en su lista.");
+      if (parc.length) r.dudas.servicio = "¿Cuál servicio? " + parc.map(c => c.s).join(" / ");
+      else {
+        const rel = new Set("y e o la el los las lo un una unos unas de del al a en por para con que se son sera seran es hoy manana pasado esta este tarde noche mediodia dia dias punta apunta apunte apuntar apuntame anota anotar pon poner pone aviso avisos servicio servicios cliente numero cantidad palets palet pales bultos unidades kilos kilo kg toneladas peso aproximadamente aproximada aprox hora horas lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre dame mi un nuevo nueva".split(" "));
+        dNorm(r.cliente).split(" ").forEach(w => rel.add(w));
+        const nuevo = t.split(" ").filter(w => w && !rel.has(w) && !/\d/.test(w) && w !== "ESTATARDE");
+        if (nuevo.length && nuevo.length <= 6) { const x = nuevo.join(" "); r.servicioNuevo = x.charAt(0).toUpperCase() + x.slice(1); r.dudas.servicio = "«" + r.servicioNuevo + "» no está en la lista de " + r.cliente + ". Lo dejo como servicio nuevo: revisa el nombre."; }
+        else r.dudas.servicio = vacio ? "Ese cliente no tiene servicios en la lista." : "No reconozco el servicio en su lista.";
+      }
     }
   } else r.dudas.servicio = "Primero hace falta el cliente.";
   return r;
@@ -896,6 +903,7 @@ function dRellenar(){
     r = dInterpretar(texto, clientes, lista, new Date());
   }
   if (r.servicio) { $("a-servicio").value = r.servicio; $("a-servicio").onchange(); }
+  else if (r.cliente && r.servicioNuevo) { $("a-servicio").value = A_OTRO; $("a-servicio").onchange(); $("a-servicio-otro").value = r.servicioNuevo; }
   else if (r.cliente) { $("a-servicio").value = ""; }
   if (r.dia || r.hora) {
     const cur = $("a-dia").value || ""; const dd = r.dia || cur.slice(0, 10); const hh = r.hora || (cur.slice(11, 16) || "00:00");
@@ -904,7 +912,7 @@ function dRellenar(){
   if (r.cantidad) $("a-cantidad").value = r.cantidad;
   if (r.peso) $("a-peso").value = r.peso;
   if (r.notas.length) $("a-notas").value = r.notas.join(". ");
-  dMarcar("a-cliente", !r.cliente); dMarcar("a-servicio", !r.servicio);
+  dMarcar("a-cliente", !r.cliente); dMarcar("a-servicio", !r.servicio); dMarcar("a-servicio-otro", !r.servicio && r.servicioNuevo);
   dMarcar("a-dia", r.dudas.dia || r.dudas.hora); dMarcar("a-cantidad", !r.cantidad);
   const lineas = [];
   const ok = (k, v) => r.ok[k] ? "<div class='d-ok'>✔️ " + k + ": " + v + "</div>" : "";
@@ -924,7 +932,7 @@ function dRellenar(){
   st.textContent = ".d-caja{background:#1d2630;border-radius:14px;padding:12px;margin-bottom:14px;} .d-caja textarea{width:100%;} .d-fila{display:flex;gap:8px;margin-top:8px;} .d-fila button{flex:1;} .dud{border:2px solid #e5484d !important;background:#3a1a1c !important;} .d-ok{color:#b8f0cf;margin-top:4px;} .d-mal{color:#ff9a9a;margin-top:4px;font-weight:700;} .d-nota{opacity:.8;margin-top:8px;font-size:15px;}";
   document.head.appendChild(st);
   $("d-rellenar").onclick = dRellenar;
-  ["a-cliente","a-servicio","a-dia","a-cantidad"].forEach(id => { ["focus","input","change"].forEach(ev => $(id).addEventListener(ev, () => $(id).classList.remove("dud"))); });
+  ["a-cliente","a-servicio","a-servicio-otro","a-dia","a-cantidad"].forEach(id => { ["focus","input","change"].forEach(ev => $(id).addEventListener(ev, () => $(id).classList.remove("dud"))); });
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SR) {
     $("d-mic").classList.remove("oculto");
