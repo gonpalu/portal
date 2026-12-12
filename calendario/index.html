@@ -101,6 +101,14 @@
   .gest-add input{flex:1; min-width:0;}
   .gest-add button{flex:none; padding:0 16px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#1d4d33; color:#b8f0cf; cursor:pointer;}
   .gest-add button:active{transform:scale(0.96); opacity:.8;}
+  .combo{position:relative;}
+  .combo input{padding-right:58px;}
+  .combo-flecha{position:absolute; right:6px; top:50%; transform:translateY(-50%); width:46px; height:46px; border:none; background:transparent; color:var(--texto); font-size:22px; cursor:pointer; padding:0;}
+  .combo-menu{position:absolute; left:0; right:0; top:100%; z-index:30; background:var(--campo); border:2px solid var(--borde); border-radius:14px; max-height:260px; overflow:auto; margin-top:4px; box-shadow:0 8px 24px rgba(0,0,0,.5);}
+  .combo-menu button{display:block; width:100%; padding:14px; background:none; color:var(--texto); border:0; text-align:left; font-size:19px; border-bottom:1px solid var(--borde); cursor:pointer;}
+  .combo-menu button:last-child{border-bottom:none;}
+  .gest-btn{display:block; width:auto; margin:6px 0 0 auto; padding:6px 4px; font-size:14px; font-weight:400; border:none; background:none; color:var(--texto); opacity:.78; text-decoration:underline; cursor:pointer;}
+  .combo-menu button:focus-visible{outline:2px solid var(--turq);outline-offset:-3px;}
 </style>
 </head>
 <body ontouchstart="">
@@ -118,7 +126,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v45 · 9 dic 20:40</div>
+    <div class="pie">Gonpalu 2026 · Calendario v46 · 12 dic</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-rev" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -156,15 +164,16 @@
   <div id="sec-apu" class="oculto">
     <h2>Apuntar servicio</h2>
     <label for="a-cliente">Cliente *</label>
-    <select id="a-cliente"></select>
-    <div id="a-cli-caja" class="oculto">
-      <input id="a-cliente-otro" placeholder="Nombre del cliente…" autocomplete="off" style="margin-top:10px;">
-    </div>
+    <div class="combo"><input id="a-cliente" placeholder="Elige o escribe el cliente…" autocomplete="off"><button type="button" class="combo-flecha" id="a-cliente-flecha" aria-label="Ver lista de clientes" aria-expanded="false" aria-controls="a-cliente-menu">▾</button><div id="a-cliente-menu" class="combo-menu oculto"></div></div>
     <label for="a-servicio">Servicio *</label>
-    <select id="a-servicio"></select>
-    <div id="a-otro-caja" class="oculto">
-      <input id="a-servicio-otro" placeholder="Escribe el servicio…" autocomplete="off" style="margin-top:10px;">
-      <label class="chk"><input type="checkbox" id="a-guardar-serv"> Guardar este servicio en mi lista</label>
+    <div class="combo"><input id="a-servicio" placeholder="Elige o escribe el servicio…" autocomplete="off"><button type="button" class="combo-flecha" id="a-servicio-flecha" aria-label="Ver lista de servicios" aria-expanded="false" aria-controls="a-servicio-menu">▾</button><div id="a-servicio-menu" class="combo-menu oculto"></div></div>
+    <label class="chk oculto" id="a-guardar-caja"><input type="checkbox" id="a-guardar-serv"> Guardar este servicio en mi lista</label>
+    <button class="gest-btn" id="a-gest-btn" type="button" aria-expanded="false" aria-controls="a-gest-caja">Gestionar servicios del cliente</button>
+    <div id="a-gest-caja" class="oculto">
+      <p class="gest-nota" id="a-gest-cliente"></p>
+      <select id="g-cliente" hidden aria-hidden="true" tabindex="-1"></select>
+      <div class="gest-add"><input id="g-nuevo" placeholder="Nuevo servicio…" aria-label="Nuevo servicio" autocomplete="off"><button id="g-add" type="button">+ Añadir</button></div>
+      <div id="g-aviso" class="gest-nota" role="status"></div><div id="g-lista"></div>
     </div>
     <label for="a-dia">Día y hora *</label>
     <input type="datetime-local" id="a-dia">
@@ -186,7 +195,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v34 · 8 dic
+      Versión: Gonpalu 2026 · Calendario v46 · 12 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -206,19 +215,12 @@
       <button class="btn" id="pw-btn-loaner" type="button" style="margin-top:10px;">Guardar contraseña</button>
       <div id="pw-aviso" style="margin-top:12px; font-size:17px;"></div>
     </div>
-    <h2>🗂️ Gestionar listas de servicios</h2>
-    <div class="tarjeta info">
-      Elige un cliente. Añade servicios nuevos con ➕ y quita con ✕ los que ya no quieras.
-      <select id="g-cliente" style="margin-top:10px;"></select>
-      <div class="gest-add"><input id="g-nuevo" placeholder="Nuevo servicio para este cliente…" autocomplete="off"><button id="g-add" type="button">➕ Añadir</button></div>
-      <div id="g-lista"></div>
-      <div id="g-aviso" style="margin-top:10px; font-size:17px;"></div>
-    </div>
+    <button class="gest-btn" id="g-desde-ajustes" type="button">Gestionar listas de servicios</button>
     <button class="btn" id="btn-cambiar-clave" type="button" style="background:#2c3640; color:#ece7dd;">🚪 Salir (olvidar la clave)</button>
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v45 · 9 dic 20:40</div>
+    <div class="pie">Gonpalu 2026 · Calendario v46 · 12 dic</div>
   </div>
 </main>
 <div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
@@ -334,38 +336,58 @@ const A_LS_CLI = "gonpalu-clientes-app";
 let aListasSrv = {};
 let aOcultosSrv = {};
 function lsGet(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } }
-function aServiciosExtra(cli){ const todo = lsGet(A_LS_SERV, {}); return Array.isArray(todo) ? [] : (todo[cli] || []); }
-function aGuardarServicioLocal(cli, sv){ let todo = lsGet(A_LS_SERV, {}); if (Array.isArray(todo)) todo = {}; todo[cli] = todo[cli] || []; if (!todo[cli].includes(sv)) todo[cli].push(sv); localStorage.setItem(A_LS_SERV, JSON.stringify(todo)); }
-const A_OTRO = "__otro__";
+function aServiciosExtra(cli){ const todo = lsGet(A_LS_SERV, {}); return !Array.isArray(todo) && Object.hasOwn(todo,cli) && Array.isArray(todo[cli]) ? todo[cli] : []; }
+function aGuardarServicioLocal(cli, sv){ let todo = lsGet(A_LS_SERV, {}); if (Array.isArray(todo)) todo = {}; if (!Object.hasOwn(todo,cli) || !Array.isArray(todo[cli])) Object.defineProperty(todo,cli,{value:[],enumerable:true,writable:true,configurable:true}); if (!todo[cli].includes(sv)) todo[cli].push(sv); localStorage.setItem(A_LS_SERV, JSON.stringify(todo)); }
 function aClientes(){ return [...new Set(["Richard", "BCN New Logistic", "Ecomvalue 21", "Loaner"].concat(lsGet(A_LS_CLI, [])))]; }
-function aPintarClientes(sel0){
-  const sel = $("a-cliente"); const antes = sel0 || sel.value;
-  sel.innerHTML = '<option value="">Elige el cliente…</option>';
-  aClientes().forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
-  const o2 = document.createElement("option"); o2.value = A_OTRO; o2.textContent = "✏️ Escribir otro cliente…"; sel.appendChild(o2);
-  if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
+function aNombre(items, valor){ const v=valor.trim(); return items.find(x=>x.toLocaleLowerCase("es")===v.toLocaleLowerCase("es")) || v; }
+function aClienteActual(){ return aNombre(aClientes(), $("a-cliente").value); }
+function aServicios(cli){ return [...new Set((Object.hasOwn(A_BASE,cli) ? A_BASE[cli] : []).concat(Object.hasOwn(aListasSrv,cli) ? aListasSrv[cli] : [], aServiciosExtra(cli)))].filter(v=>!(Object.hasOwn(aOcultosSrv,cli) ? aOcultosSrv[cli] : []).includes(v)); }
+function aEsNuevo(){ const v=$("a-servicio").value.trim().toLocaleLowerCase("es"); return !!v && !aServicios(aClienteActual()).some(x=>x.toLocaleLowerCase("es")===v); }
+function aCerrar(k){ $("a-"+k+"-menu").classList.add("oculto"); $("a-"+k+"-flecha").setAttribute("aria-expanded","false"); }
+function aMenu(k, filtrar){
+  const input=$("a-"+k), menu=$("a-"+k+"-menu");
+  const normal=v=>v.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const q=filtrar ? normal(input.value.trim()) : "";
+  const lista=(k==="cliente" ? aClientes() : aServicios(aClienteActual())).filter(v=>!q||normal(v).includes(q)).sort((x,y)=>x.localeCompare(y,"es"));
+  menu.replaceChildren();
+  lista.forEach(v=>{
+    const op=document.createElement("button"); op.type="button"; op.textContent=v;
+    op.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse") e.preventDefault(); });
+    op.onclick=()=>{ input.value=v; input.dispatchEvent(new Event("change",{bubbles:true})); aCerrar(k); };
+    menu.appendChild(op);
+  });
+  menu.classList.toggle("oculto",!lista.length); $("a-"+k+"-flecha").setAttribute("aria-expanded",String(!!lista.length));
 }
-function aClienteActual(){ const v = $("a-cliente").value; return v === A_OTRO ? $("a-cliente-otro").value.trim() : v; }
 function aPintarServicios(){
-  const sel = $("a-servicio"); const antes = sel.value; const cli = aClienteActual();
-  sel.innerHTML = '<option value="">Elige el servicio…</option>';
-  [...new Set((A_BASE[cli] || []).concat(aListasSrv[cli] || [], aServiciosExtra(cli)))].filter(v => !(aOcultosSrv[cli] || []).includes(v)).forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
-  const o2 = document.createElement("option"); o2.value = A_OTRO; o2.textContent = "✏️ Escribir otro servicio…"; sel.appendChild(o2);
-  if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
+  const nuevo=aEsNuevo(); $("a-guardar-caja").classList.toggle("oculto",!nuevo);
+  if(!nuevo) $("a-guardar-serv").checked=false;
+  if(!$("a-servicio-menu").classList.contains("oculto")) aMenu("servicio",true);
 }
-aPintarClientes(); aPintarServicios();
-$("a-cliente").onchange = () => { const o = $("a-cliente").value === A_OTRO; $("a-cli-caja").classList.toggle("oculto", !o); if (o) { $("a-cliente-otro").value = ""; setTimeout(() => $("a-cliente-otro").focus(), 50); } $("a-servicio").value = ""; $("a-otro-caja").classList.add("oculto"); aPintarServicios(); };
-$("a-cliente-otro").oninput = aPintarServicios;
-$("a-servicio").onchange = () => { const o = $("a-servicio").value === A_OTRO; $("a-otro-caja").classList.toggle("oculto", !o); if (o) { $("a-notas").value = ""; $("a-servicio-otro").value = ""; setTimeout(() => $("a-servicio-otro").focus(), 50); } };
+let aUltimoCliente="";
+function aCambioCliente(){
+  const cli=aClienteActual();
+  if(cli!==aUltimoCliente){ $("a-servicio").value=""; $("a-guardar-serv").checked=false; aCerrar("servicio"); aUltimoCliente=cli; }
+  aPintarServicios();
+  if(!$("a-gest-caja").classList.contains("oculto")) aPintarGestion();
+}
+for(const k of ["cliente","servicio"]){
+  const input=$("a-"+k), flecha=$("a-"+k+"-flecha"), menu=$("a-"+k+"-menu");
+  flecha.onclick=()=>{ aCerrar(k==="cliente" ? "servicio" : "cliente"); if(menu.classList.contains("oculto")) aMenu(k,false); else aCerrar(k); };
+  input.oninput=()=>{ if(k==="cliente") aCambioCliente(); else aPintarServicios(); aMenu(k,true); };
+  input.onchange=()=>{ if(k==="cliente") aCambioCliente(); else aPintarServicios(); };
+  input.addEventListener("keydown",e=>{if(e.key==="Escape") aCerrar(k); if(e.key==="ArrowDown"){e.preventDefault(); if(menu.classList.contains("oculto")) aMenu(k,false); menu.querySelector("button")?.focus();}});
+  menu.addEventListener("keydown",e=>{if(e.key==="Escape"){aCerrar(k);input.focus();} if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault(); (e.key==="ArrowDown" ? e.target.nextElementSibling : e.target.previousElementSibling)?.focus();}});
+  document.addEventListener("click",e=>{if(!input.closest(".combo").contains(e.target)) aCerrar(k);});
+}
 { const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset()); $("a-dia").value = ahora.toISOString().slice(0,16); }
 $("a-enviar").onclick = async () => {
-  const esOtro = $("a-servicio").value === A_OTRO;
-  const servicio = esOtro ? $("a-servicio-otro").value.trim() : $("a-servicio").value;
+  const esOtro = aEsNuevo();
   const cliente = aClienteActual();
+  const servicio = aNombre(aServicios(cliente), $("a-servicio").value);
   const notas = $("a-notas").value.trim();
-  if (!cliente) { aviso("error", $("a-cliente").value === A_OTRO ? "⚠️ Escribe el nombre del cliente." : "⚠️ Elige el cliente."); return; }
+  if (!cliente) { aviso("error", "⚠️ Elige o escribe el cliente."); return; }
   const cantidad = $("a-cantidad").value;
-  if (!servicio) { aviso("error", esOtro ? "⚠️ Escribe el servicio." : "⚠️ Elige el servicio."); return; }
+  if (!servicio) { aviso("error", "⚠️ Elige o escribe el servicio."); return; }
   if (!$("a-dia").value) { aviso("error", "⚠️ Falta el día y la hora del servicio."); return; }
   if (!cantidad) { aviso("error", "⚠️ Faltan los palets."); return; }
   const datos = { k: clave, cliente: cliente, dia: $("a-dia").value.replace("T", " "),
@@ -384,9 +406,9 @@ $("a-enviar").onclick = async () => {
       aviso("ok", "✅ Servicio apuntado" + ((esOtro && $("a-guardar-serv").checked) ? " y guardado en la lista de " + cliente : "") + ".");
       if (esOtro && $("a-guardar-serv").checked && servicio) aGuardarServicioLocal(cliente, servicio);
       if (!aClientes().includes(cliente)) { const lc = lsGet(A_LS_CLI, []); lc.push(cliente); localStorage.setItem(A_LS_CLI, JSON.stringify(lc)); }
-      $("a-cliente-otro").value = ""; $("a-cli-caja").classList.add("oculto"); aPintarClientes(cliente); gPintarSel(); $("a-cliente").value = cliente; aPintarServicios();
-      $("a-servicio-otro").value = ""; $("a-otro-caja").classList.add("oculto");
+      gPintarSel(); $("a-cliente").value = cliente; aUltimoCliente = cliente;
       $("a-servicio").value = ""; $("a-alb-file").value = ""; $("a-notas").value = ""; $("a-cantidad").value = ""; $("a-peso").value = ""; $("a-guardar-serv").checked = false;
+      aPintarServicios(); if(!$("a-gest-caja").classList.contains("oculto")) aPintarGestion();
       cargar();
     } else if (j.error === "Clave no válida") {
       aviso("error", "⚠️ Aún no está activo: falta actualizar el sistema.");
@@ -456,7 +478,17 @@ $("g-add").onclick = async () => {
   $("g-nuevo").value = ""; av.style.color = "#b8f0cf"; av.textContent = "✅ Guardado en la lista de " + cli + ": «" + v + "».";
   aPintarServicios(); gPintar();
 };
-gPintarSel(); $("g-cliente").onchange = gPintar;
+gPintarSel();
+function aPintarGestion(){
+  const cli=aClienteActual(); gPintarSel(); $("g-cliente").value=cli;
+  const listo=!!$("g-cliente").value;
+  $("a-gest-cliente").textContent=listo ? "Lista de " + cli : "Elige un cliente de la lista para gestionar sus servicios.";
+  $("g-nuevo").disabled=$("g-add").disabled=!listo;
+  $("g-nuevo").value=""; $("g-aviso").textContent=""; gPintar();
+}
+function aAbrirGestion(abrir){ $("a-gest-caja").classList.toggle("oculto",!abrir); $("a-gest-btn").setAttribute("aria-expanded",String(abrir)); if(abrir) aPintarGestion(); }
+$("a-gest-btn").onclick=()=>aAbrirGestion($("a-gest-caja").classList.contains("oculto"));
+$("g-desde-ajustes").onclick=()=>{pestana("apu");aAbrirGestion(true);$("a-cliente").scrollIntoView({block:"center"});};
 const PW = [["Richard","richard"],["BCN New Logistic","bcn"],["Ecomvalue 21","ecom"],["Loaner","loaner"]];
 function pwEstados(c){ PW.forEach(([n,id]) => { $("pw-est-"+id).textContent = c ? (c[n] ? "· ✅ con contraseña" : "· sin contraseña todavía") : ""; }); }
 PW.forEach(([n,id]) => { $("pw-btn-"+id).onclick = async () => {
@@ -899,12 +931,12 @@ function dRellenar(){
   let r = dInterpretar(texto, clientes, [], new Date());
   if (r.cliente) {
     $("a-cliente").value = r.cliente; $("a-cliente").onchange();
-    const lista = [...$("a-servicio").options].map(o => o.value).filter(v => v && v !== A_OTRO);
+    const lista = aServicios(r.cliente);
     r = dInterpretar(texto, clientes, lista, new Date());
   }
   if (r.servicio) { $("a-servicio").value = r.servicio; $("a-servicio").onchange(); }
-  else if (r.cliente && r.servicioNuevo) { $("a-servicio").value = A_OTRO; $("a-servicio").onchange(); $("a-servicio-otro").value = r.servicioNuevo; }
-  else if (r.cliente) { $("a-servicio").value = ""; }
+  else if (r.cliente && r.servicioNuevo) { $("a-servicio").value = r.servicioNuevo; $("a-servicio").onchange(); }
+  else if (r.cliente) { $("a-servicio").value = ""; aPintarServicios(); }
   if (r.dia || r.hora) {
     const cur = $("a-dia").value || ""; const dd = r.dia || cur.slice(0, 10); const hh = r.hora || (cur.slice(11, 16) || "00:00");
     $("a-dia").value = dd + "T" + hh;
@@ -912,7 +944,7 @@ function dRellenar(){
   if (r.cantidad) $("a-cantidad").value = r.cantidad;
   if (r.peso) $("a-peso").value = r.peso;
   if (r.notas.length) $("a-notas").value = r.notas.join(". ");
-  dMarcar("a-cliente", !r.cliente); dMarcar("a-servicio", !r.servicio); dMarcar("a-servicio-otro", !r.servicio && r.servicioNuevo);
+  dMarcar("a-cliente", !r.cliente); dMarcar("a-servicio", !r.servicio);
   dMarcar("a-dia", r.dudas.dia || r.dudas.hora); dMarcar("a-cantidad", !r.cantidad);
   const lineas = [];
   const ok = (k, v, lab) => r.ok[k] ? "<div class='d-ok'>✔️ " + (lab || k) + ": " + v + "</div>" : "";
@@ -925,18 +957,18 @@ function dRellenar(){
   const caja = document.createElement("div"); caja.id = "d-caja"; caja.className = "d-caja";
   caja.innerHTML = '<label for="d-texto">🎙️ Dictar el servicio</label>' +
     '<textarea id="d-texto" rows="3" placeholder="Toca aquí y usa el micro del teclado. Ej.: apunta un aviso para BCN de lanzadera Rhenus para esta tarde a las cinco, unos 18 palets"></textarea>' +
-    '<div class="d-fila"><button class="btn" id="d-rellenar" type="button">✨ Rellenar formulario</button><button class="btn-suave" id="d-limpiar" type="button">🧹 Limpiar formulario</button></div>' +
+    '<div class="d-fila"><button class="btn" id="d-rellenar" type="button">✨ Rellenar formulario</button><button class="btn" id="d-limpiar" type="button">🧹 Limpiar formulario</button></div>' +
     '<div id="d-res"></div>';
   const h2 = document.querySelector("#sec-apu h2"); h2.parentNode.insertBefore(caja, h2.nextSibling);
   const st = document.createElement("style");
   st.textContent = ".d-caja{background:#1d2630;border-radius:14px;padding:12px;margin-bottom:14px;} .d-caja textarea{width:100%;} .d-fila{display:flex;gap:8px;margin-top:8px;} .d-fila button{flex:1;} .dud{border:2px solid #e5484d !important;background:#3a1a1c !important;} .d-ok{color:#b8f0cf;margin-top:4px;} .d-mal{color:#ff9a9a;margin-top:4px;font-weight:700;} .d-nota{opacity:.8;margin-top:8px;font-size:15px;}";
   document.head.appendChild(st);
   $("d-rellenar").onclick = dRellenar;
-  ["a-cliente","a-servicio","a-servicio-otro","a-dia","a-cantidad"].forEach(id => { ["focus","input","change"].forEach(ev => $(id).addEventListener(ev, () => $(id).classList.remove("dud"))); });
+  ["a-cliente","a-servicio","a-dia","a-cantidad"].forEach(id => { ["focus","input","change"].forEach(ev => $(id).addEventListener(ev, () => $(id).classList.remove("dud"))); });
   $("d-limpiar").onclick = () => {
     $("d-texto").value = ""; $("d-res").innerHTML = "";
     $("a-cliente").value = ""; $("a-cliente").onchange();
-    $("a-cliente-otro").value = ""; $("a-servicio-otro").value = "";
+    aCerrar("cliente"); aCerrar("servicio");
     $("a-servicio").value = ""; $("a-servicio").onchange();
     $("a-cantidad").value = ""; $("a-peso").value = ""; $("a-notas").value = "";
     $("a-guardar-serv").checked = false;
