@@ -109,6 +109,15 @@
   .combo-menu button:last-child{border-bottom:none;}
   .gest-btn{display:block; width:auto; margin:6px 0 0 auto; padding:6px 4px; font-size:14px; font-weight:400; border:none; background:none; color:var(--texto); opacity:.78; text-decoration:underline; cursor:pointer;}
   .combo-menu button:focus-visible{outline:2px solid var(--turq);outline-offset:-3px;}
+  .reg-filtros{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 12px;}
+  .reg-filtros button{min-height:43px;padding:8px 10px;border:1px solid var(--borde);border-radius:11px;background:var(--tarjeta);color:var(--texto);font-weight:600;font-family:inherit;font-size:15px;cursor:pointer;}
+  .reg-filtros button[aria-pressed="true"]{background:var(--teal);border-color:var(--turq);font-weight:700;}
+  .reg-grupo{background:var(--tarjeta);border:1px solid var(--borde);border-radius:13px;margin:0 0 8px;}
+  .reg-grupo>summary{cursor:pointer;padding:13px 12px;min-height:47px;font-weight:700;overflow-wrap:anywhere;}
+  .reg-grupo>summary::marker{color:var(--turq);}
+  .reg-cuenta{margin-left:.45em;opacity:.76;font-weight:500;font-size:15px;white-space:nowrap;}
+  .reg-contenido{padding:0 8px 2px;}
+  .reg-grupo .tarjeta{margin-bottom:7px;}
 </style>
 </head>
 <body ontouchstart="">
@@ -126,7 +135,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v46 · 12 dic</div>
+    <div class="pie">Gonpalu 2026 · Calendario v47 · 12 dic</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-rev" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -148,17 +157,16 @@
     <div id="mes-grid"></div>
     <button class="btn btn-suave" id="mes-vista" type="button" style="margin-top:12px;"></button>
   </div>
-    <h2>Solicitudes pendientes</h2>
-    <div id="pendientes"></div>
+    <details class="reg-grupo" id="pend-reg"><summary>Solicitudes pendientes <span class="reg-cuenta" id="pend-total"></span></summary><div id="pendientes" class="reg-contenido"></div></details>
     <h2>Registro de servicios</h2>
+    <div class="reg-filtros" id="reg-filtros" role="group" aria-label="Agrupar el registro"></div>
     <div id="registro"></div>
-    <h2>✔️ Servicios terminados</h2>
-    <div id="terminados"></div>
   </div>
   <div id="sec-cli" class="oculto">
     <h2>Clientes</h2>
     <div class="clic" id="cli-tarjetas"></div>
     <h2 id="hist-tit">Historial</h2>
+    <div class="reg-filtros" id="hist-filtros" role="group" aria-label="Agrupar el historial"></div>
     <div id="historial"></div>
   </div>
   <div id="sec-apu" class="oculto">
@@ -195,7 +203,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v46 · 12 dic
+      Versión: Gonpalu 2026 · Calendario v47 · 12 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -220,7 +228,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v46 · 12 dic</div>
+    <div class="pie">Gonpalu 2026 · Calendario v47 · 12 dic</div>
   </div>
 </main>
 <div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
@@ -560,6 +568,50 @@ function llenarClientes(){
     box.appendChild(c);
   });
 }
+const rVistas={registro:"cliente",historial:"semana"};
+const rModos=[["cliente","Cliente"],["dia","Día"],["semana","Semana"],["estado","Estado"]];
+const rAbiertos=new Map();
+const rEstado={pendiente:"Pendientes",aceptado:"Aceptados",hecho:"Terminados",rechazado:"Rechazados"};
+function rFecha(iso){return new Date(iso+"T12:00:00Z");}
+function rISO(d){return d.toISOString().slice(0,10);}
+function rFechaTexto(d,opts){return d.toLocaleDateString("es-ES",{...opts,timeZone:"UTC"});}
+function rGrupo(s,modo){
+  const iso=diaISO(s.dia);
+  if(modo==="cliente") return [String(s.cliente||"Sin cliente"),String(s.cliente||"Sin cliente")];
+  if(modo==="estado"){const k=s.hecho?"hecho":s.estado;return [k,rEstado[k]||"Otros"];} 
+  if(!iso||isNaN(rFecha(iso))) return ["","Sin fecha"];
+  const d=rFecha(iso);
+  if(modo==="dia") return [iso,rFechaTexto(d,{weekday:"short",day:"numeric",month:"short",year:"numeric"})];
+  const ini=new Date(d);ini.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);const fin=new Date(ini);fin.setUTCDate(ini.getUTCDate()+6);
+  return [rISO(ini),rFechaTexto(ini,{day:"numeric",month:"short"})+" al "+rFechaTexto(fin,{day:"numeric",month:"short",year:"numeric"})];
+}
+function rItems(id){ return id==="historial"&&cliSel ? datosServicios.filter(x=>x.cliente===cliSel) : datosServicios; }
+function rPintar(id){
+  const cont=$(id), modo=rVistas[id], abre=rAbiertos.get(id+"/"+modo+(id==="historial"?"/"+cliSel:""))||new Set();
+  rAbiertos.set(id+"/"+modo+(id==="historial"?"/"+cliSel:""),abre);const mapa=new Map();
+  for(const sv of porHora(rItems(id)).reverse()){
+    const [k,t]=rGrupo(sv,modo); if(!mapa.has(k))mapa.set(k,{t,lista:[]}); mapa.get(k).lista.push(sv);
+  }
+  cont.replaceChildren();
+  const ord=Object.keys(rEstado);
+  const entradas=[...mapa].sort(([a],[b])=>modo==="cliente" ? a.localeCompare(b,"es") : modo==="estado" ? (ord.indexOf(a)+5)%5-(ord.indexOf(b)+5)%5 : b.localeCompare(a));
+  if(!entradas.length){cont.innerHTML='<div class="vacio">Todavía no hay servicios.</div>';return;}
+  for(const [k,g] of entradas){
+    const det=document.createElement("details");det.className="reg-grupo";det.open=abre.has(k);
+    const titulo=document.createElement("summary");titulo.append(document.createTextNode(g.t));
+    const num=document.createElement("span");num.className="reg-cuenta";num.textContent="· "+g.lista.length;titulo.append(num);
+    const box=document.createElement("div");box.className="reg-contenido";det.append(titulo,box);
+    const cargarGrupo=()=>{if(!box.children.length)g.lista.forEach(s=>{const tr=tarjeta(s,true);tr.dataset.servicioId=s.id;box.append(tr);});};
+    const recordar=()=>{if(det.open){abre.add(k);cargarGrupo();}else abre.delete(k);};
+    if(det.open)cargarGrupo();det.addEventListener("toggle",recordar);cont.append(det);
+  }
+}
+for(const [id,fid] of [["registro","reg-filtros"],["historial","hist-filtros"]]){
+  for(const [modo,t] of rModos){
+    const b=document.createElement("button");b.type="button";b.textContent=t;b.setAttribute("aria-pressed",String(rVistas[id]===modo));
+    b.onclick=()=>{rVistas[id]=modo;for(const x of $(fid).children)x.setAttribute("aria-pressed",String(x===b));rPintar(id);};$(fid).append(b);
+  }
+}
 function pintar(lista){
   datosServicios = lista; pintarMes(); llenarClientes();
   $("aviso").style.display = "none"; $("aviso").className = "";
@@ -569,20 +621,9 @@ function pintar(lista){
   { const nr = lista.filter(s => s.revision).length; const ar = $("aviso-rev"); ar.textContent = "🔴 " + nr + (nr === 1 ? " servicio modificado por un cliente" : " servicios modificados por clientes") + ", pendiente de revisar"; ar.classList.toggle("oculto", !nr); }
   { const av = $("aviso-pend"); av.textContent = "🔴 " + pends.length + (pends.length === 1 ? " solicitud pendiente" : " solicitudes pendientes") + " de aceptar o rechazar"; av.classList.toggle("oculto", !pends.length); }
   if (!pends.length) gp.innerHTML = '<div class="vacio">Nada pendiente 🎉</div>';
-  const reg = porHora(lista.filter(s => !s.hecho));
-  const gr = $("registro"); gr.innerHTML = "";
-  reg.forEach(s => gr.appendChild(tarjeta(s, true)));
-  if (!reg.length) gr.innerHTML = '<div class="vacio">Todavía no hay servicios.</div>';
-  const ter = porHora(lista.filter(s => s.hecho)).reverse();
-  const gt = $("terminados"); gt.innerHTML = "";
-  ter.forEach(s => gt.appendChild(tarjeta(s, true)));
-  if (!ter.length) gt.innerHTML = '<div class="vacio">Ninguno terminado todavía.</div>';
-  const lf = (cliSel ? lista.filter(s => s.cliente === cliSel) : lista).filter(s => !s.hecho);
-  const hist = lf.slice().sort((a, b) => String(b.dia) < String(a.dia) ? -1 : 1);
+  $("pend-total").textContent="· "+pends.length;
   $("hist-tit").textContent = cliSel ? "Historial de " + cliSel : "Historial";
-  const gh = $("historial"); gh.innerHTML = "";
-  hist.forEach(s => gh.appendChild(tarjeta(s, true)));
-  if (!hist.length) gh.innerHTML = '<div class="vacio">Todavía no hay servicios.</div>';
+  rPintar("registro"); rPintar("historial");
 }
 let V6 = false;
 async function chequearV6(){ try { const r = await fetch(PORTAL_SCRIPT_URL + "?ping=1"); const j = await r.json(); V6 = (j.v || 0) >= 6; } catch(e) { V6 = false; } $("a-alb-caja").classList.toggle("oculto", !V6); $("e-alb-sec").classList.toggle("oculto", !V6); }
@@ -766,8 +807,13 @@ $("mes-ant").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() - 1); pinta
 $("mes-sig").onclick = () => { mesVisto.setMonth(mesVisto.getMonth() + 1); pintarMes(); };
 selFecha = diaISO(new Date().toISOString());
 pintarMes();
-$("aviso-rev").onclick = () => { pestana("cal"); setTimeout(() => { const t = document.querySelector(".tarjeta.rev"); if (t) t.scrollIntoView({behavior:"smooth", block:"center"}); }, 150); };
-$("aviso-pend").onclick = () => { pestana("cal"); setTimeout(() => { const h = $("pendientes"); if (h) { const p = h.previousElementSibling; (p && p.tagName === "H2" ? p : h).scrollIntoView({behavior:"smooth", block:"start"}); } }, 150); };
+$("aviso-rev").onclick = () => {
+  pestana("cal"); const sv=datosServicios.find(x=>x.revision); if(!sv)return;
+  const k=rGrupo(sv,rVistas.registro)[0], key="registro/"+rVistas.registro;
+  if(!rAbiertos.has(key))rAbiertos.set(key,new Set());rAbiertos.get(key).add(k);rPintar("registro");
+  const t=[...$("registro").querySelectorAll("[data-servicio-id]")].find(x=>x.dataset.servicioId===sv.id);if(t)t.scrollIntoView({behavior:"smooth",block:"center"});
+};
+$("aviso-pend").onclick = () => { pestana("cal"); $("pend-reg").open=true; $("pend-reg").scrollIntoView({behavior:"smooth",block:"start"}); };
 entrar();
 /* ===== Dictado: rellenar el formulario de Apuntar desde una frase ===== */
 const D_NUM = {cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintiun:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,trescientos:300,cuatrocientos:400,quinientos:500,seiscientos:600,setecientos:700,ochocientos:800,novecientos:900};
@@ -957,7 +1003,7 @@ function dRellenar(){
   const caja = document.createElement("div"); caja.id = "d-caja"; caja.className = "d-caja";
   caja.innerHTML = '<label for="d-texto">🎙️ Dictar el servicio</label>' +
     '<textarea id="d-texto" rows="3" placeholder="Toca aquí y usa el micro del teclado. Ej.: apunta un aviso para BCN de lanzadera Rhenus para esta tarde a las cinco, unos 18 palets"></textarea>' +
-    '<div class="d-fila"><button class="btn" id="d-rellenar" type="button">✨ Rellenar formulario</button><button class="btn" id="d-limpiar" type="button">🧹 Limpiar formulario</button></div>' +
+    '<div class="d-fila"><button class="btn" id="d-rellenar" type="button"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3zM5 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z"/></svg> Rellenar formulario</button><button class="btn" id="d-limpiar" type="button"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="m14 12 7-7M12 10l4 4-3 3-4-4 3-3zM9 13l-6 4 4 4 6-4M6 18l2-1"/></svg> Limpiar formulario</button></div>' +
     '<div id="d-res"></div>';
   const h2 = document.querySelector("#sec-apu h2"); h2.parentNode.insertBefore(caja, h2.nextSibling);
   const st = document.createElement("style");
