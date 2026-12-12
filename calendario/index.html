@@ -135,7 +135,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v47 · 12 dic</div>
+    <div class="pie">Gonpalu 2026 · Calendario v48 · 12 dic</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-rev" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -183,6 +183,12 @@
       <div class="gest-add"><input id="g-nuevo" placeholder="Nuevo servicio…" aria-label="Nuevo servicio" autocomplete="off"><button id="g-add" type="button">+ Añadir</button></div>
       <div id="g-aviso" class="gest-nota" role="status"></div><div id="g-lista"></div>
     </div>
+    <button class="gest-btn" id="a-cgest-btn" type="button" aria-expanded="false" aria-controls="a-cgest-caja">Gestionar clientes</button>
+    <div id="a-cgest-caja" class="oculto">
+      <div class="gest-add"><input id="a-cgest-nuevo" placeholder="Nuevo cliente…" aria-label="Nuevo cliente" autocomplete="off" maxlength="100"><button id="a-cgest-add" type="button">+ Añadir</button></div>
+      <div class="gest-nota">Solo cambia la lista de este dispositivo. No borra servicios ni cambia las webs de clientes.</div>
+      <div id="a-cgest-aviso" class="gest-nota" role="status"></div><div id="a-cgest-lista"></div>
+    </div>
     <label for="a-dia">Día y hora *</label>
     <input type="datetime-local" id="a-dia">
     <label>Palets * y peso (opcional)</label>
@@ -203,7 +209,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v47 · 12 dic
+      Versión: Gonpalu 2026 · Calendario v48 · 12 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -228,7 +234,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v47 · 12 dic</div>
+    <div class="pie">Gonpalu 2026 · Calendario v48 · 12 dic</div>
   </div>
 </main>
 <div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
@@ -341,14 +347,17 @@ $("tab-aj").onclick = () => pestana("aj");
 const A_BASE = { "Richard": ["Pellets para Tienda", "Mercancía para Taracena", "Mercancía para Tienda", "Entrega Pesado", "Entrega Ligero"], "BCN New Logistic": [] };
 const A_LS_SERV = "gonpalu-servicios-app";
 const A_LS_CLI = "gonpalu-clientes-app";
+const A_LS_CLI_OCULTOS = "gonpalu-clientes-ocultos-app";
 let aListasSrv = {};
 let aOcultosSrv = {};
 function lsGet(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } }
 function aServiciosExtra(cli){ const todo = lsGet(A_LS_SERV, {}); return !Array.isArray(todo) && Object.hasOwn(todo,cli) && Array.isArray(todo[cli]) ? todo[cli] : []; }
 function aGuardarServicioLocal(cli, sv){ let todo = lsGet(A_LS_SERV, {}); if (Array.isArray(todo)) todo = {}; if (!Object.hasOwn(todo,cli) || !Array.isArray(todo[cli])) Object.defineProperty(todo,cli,{value:[],enumerable:true,writable:true,configurable:true}); if (!todo[cli].includes(sv)) todo[cli].push(sv); localStorage.setItem(A_LS_SERV, JSON.stringify(todo)); }
-function aClientes(){ return [...new Set(["Richard", "BCN New Logistic", "Ecomvalue 21", "Loaner"].concat(lsGet(A_LS_CLI, [])))]; }
+function aListaLocal(k){const x=lsGet(k,[]);return Array.isArray(x)?x.filter(v=>typeof v==="string"):[];}
+function aTodosClientes(){ return [...new Set(["Richard", "BCN New Logistic", "Ecomvalue 21", "Loaner"].concat(aListaLocal(A_LS_CLI)))]; }
+function aClientes(){const ocultos=aListaLocal(A_LS_CLI_OCULTOS);return aTodosClientes().filter(v=>!ocultos.includes(v));}
 function aNombre(items, valor){ const v=valor.trim(); return items.find(x=>x.toLocaleLowerCase("es")===v.toLocaleLowerCase("es")) || v; }
-function aClienteActual(){ return aNombre(aClientes(), $("a-cliente").value); }
+function aClienteActual(){ return aNombre(aTodosClientes(), $("a-cliente").value); }
 function aServicios(cli){ return [...new Set((Object.hasOwn(A_BASE,cli) ? A_BASE[cli] : []).concat(Object.hasOwn(aListasSrv,cli) ? aListasSrv[cli] : [], aServiciosExtra(cli)))].filter(v=>!(Object.hasOwn(aOcultosSrv,cli) ? aOcultosSrv[cli] : []).includes(v)); }
 function aEsNuevo(){ const v=$("a-servicio").value.trim().toLocaleLowerCase("es"); return !!v && !aServicios(aClienteActual()).some(x=>x.toLocaleLowerCase("es")===v); }
 function aCerrar(k){ $("a-"+k+"-menu").classList.add("oculto"); $("a-"+k+"-flecha").setAttribute("aria-expanded","false"); }
@@ -413,7 +422,8 @@ $("a-enviar").onclick = async () => {
     if (j.ok) {
       aviso("ok", "✅ Servicio apuntado" + ((esOtro && $("a-guardar-serv").checked) ? " y guardado en la lista de " + cliente : "") + ".");
       if (esOtro && $("a-guardar-serv").checked && servicio) aGuardarServicioLocal(cliente, servicio);
-      if (!aClientes().includes(cliente)) { const lc = lsGet(A_LS_CLI, []); lc.push(cliente); localStorage.setItem(A_LS_CLI, JSON.stringify(lc)); }
+      if (!aTodosClientes().includes(cliente)) { const lc = aListaLocal(A_LS_CLI); lc.push(cliente); localStorage.setItem(A_LS_CLI, JSON.stringify(lc)); }
+      if(!$("a-cgest-caja").classList.contains("oculto")) aPintarClientesGestion();
       gPintarSel(); $("a-cliente").value = cliente; aUltimoCliente = cliente;
       $("a-servicio").value = ""; $("a-alb-file").value = ""; $("a-notas").value = ""; $("a-cantidad").value = ""; $("a-peso").value = ""; $("a-guardar-serv").checked = false;
       aPintarServicios(); if(!$("a-gest-caja").classList.contains("oculto")) aPintarGestion();
@@ -424,7 +434,7 @@ $("a-enviar").onclick = async () => {
   } catch(e) { aviso("error", "⚠️ Sin conexión. Inténtalo de nuevo en un momento."); }
   $("a-enviar").disabled = false; $("a-enviar").textContent = "📨 Apuntar servicio";
 };
-function gClientes(){ return aClientes(); }
+function gClientes(){ return aTodosClientes(); }
 function gPintarSel(){ const sel = $("g-cliente"); const antes = sel.value; sel.innerHTML = '<option value="">Elige el cliente…</option>'; gClientes().forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); }); if ([...sel.options].some(o => o.value === antes)) sel.value = antes; }
 async function gPost(cuerpo){ const r = await fetch(PORTAL_SCRIPT_URL, { method: "POST", body: JSON.stringify(Object.assign({ k: clave }, cuerpo)) }); return r.json(); }
 function gPintar(){
@@ -496,6 +506,41 @@ function aPintarGestion(){
 }
 function aAbrirGestion(abrir){ $("a-gest-caja").classList.toggle("oculto",!abrir); $("a-gest-btn").setAttribute("aria-expanded",String(abrir)); if(abrir) aPintarGestion(); }
 $("a-gest-btn").onclick=()=>aAbrirGestion($("a-gest-caja").classList.contains("oculto"));
+function aPintarClientesGestion(){
+  const box=$("a-cgest-lista"), av=$("a-cgest-aviso"), todos=aTodosClientes().sort((x,y)=>x.localeCompare(y,"es"));
+  const ocultos=aListaLocal(A_LS_CLI_OCULTOS);box.replaceChildren();
+  function fila(cli,oculto){
+    const f=document.createElement("div");f.className="gest-fila";
+    const n=document.createElement("span");n.textContent=cli;
+    const b=document.createElement("button");b.type="button";b.className="gest-x";b.textContent=oculto?"↩":"✕";
+    b.setAttribute("aria-label",(oculto?"Recuperar ":"Ocultar ")+cli);
+    if(oculto){b.style.background="#2c3640";b.style.color="var(--texto)";}
+    b.onclick=()=>{
+      if(!oculto&&!confirm("¿Ocultar «"+cli+"» de la lista de Apuntar? Sus servicios no se borran."))return;
+      const prev=aListaLocal(A_LS_CLI_OCULTOS);
+      localStorage.setItem(A_LS_CLI_OCULTOS,JSON.stringify(oculto?prev.filter(x=>x!==cli):[...new Set([...prev,cli])]));
+      if(!oculto&&aClienteActual()===cli){$("a-cliente").value="";aCambioCliente();}
+      aCerrar("cliente");aPintarClientesGestion();av.textContent=oculto?"Cliente recuperado en la lista.":"Cliente oculto de la lista.";
+    };
+    f.append(n,b);box.append(f);
+  }
+  todos.filter(v=>!ocultos.includes(v)).forEach(v=>fila(v,false));
+  const quitados=todos.filter(v=>ocultos.includes(v));if(quitados.length){const titulo=document.createElement("div");titulo.className="gest-nota";titulo.textContent="Ocultos";box.append(titulo);quitados.forEach(v=>fila(v,true));}
+}
+$("a-cgest-btn").onclick=()=>{
+  const abrir=$("a-cgest-caja").classList.toggle("oculto")===false;
+  $("a-cgest-btn").setAttribute("aria-expanded",String(abrir));if(abrir){$("a-cgest-aviso").textContent="";aPintarClientesGestion();}
+};
+$("a-cgest-add").onclick=()=>{
+  const inp=$("a-cgest-nuevo"),av=$("a-cgest-aviso"),nombre=inp.value.trim().replace(/\s+/g," ");
+  if(!nombre){av.textContent="Escribe el nombre del cliente.";return;}
+  if(Object.hasOwn(Object.prototype,nombre)){av.textContent="Usa otro nombre para el cliente.";return;}
+  const todos=aTodosClientes(),actual=aNombre(todos,nombre);
+  if(todos.includes(actual)){av.textContent=aClientes().includes(actual)?"Ese cliente ya está en la lista.":"Ese cliente está en Ocultos. Puedes recuperarlo abajo.";return;}
+  localStorage.setItem(A_LS_CLI,JSON.stringify([...aListaLocal(A_LS_CLI),nombre]));
+  inp.value="";aCerrar("cliente");aPintarClientesGestion();av.textContent="Cliente añadido a la lista.";
+};
+
 $("g-desde-ajustes").onclick=()=>{pestana("apu");aAbrirGestion(true);$("a-cliente").scrollIntoView({block:"center"});};
 const PW = [["Richard","richard"],["BCN New Logistic","bcn"],["Ecomvalue 21","ecom"],["Loaner","loaner"]];
 function pwEstados(c){ PW.forEach(([n,id]) => { $("pw-est-"+id).textContent = c ? (c[n] ? "· ✅ con contraseña" : "· sin contraseña todavía") : ""; }); }
