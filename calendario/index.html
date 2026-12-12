@@ -138,7 +138,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v51 · 12 dic</div>
+    <div class="pie">Gonpalu 2026 · Calendario v52 · 12 dic</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-rev" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -178,6 +178,7 @@
   </div>
   <div id="sec-apu" class="oculto">
     <h2>Apuntar servicio</h2>
+    <p id="a-copia" class="info oculto" role="status"></p>
     <label for="a-cliente">Cliente *</label>
     <div class="combo"><input id="a-cliente" placeholder="Elige o escribe el cliente…" autocomplete="off"><button type="button" class="combo-flecha" id="a-cliente-flecha" aria-label="Ver lista de clientes" aria-expanded="false" aria-controls="a-cliente-menu">▾</button><div id="a-cliente-menu" class="combo-menu oculto"></div></div>
     <label for="a-servicio">Servicio *</label>
@@ -224,7 +225,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v51 · 12 dic
+      Versión: Gonpalu 2026 · Calendario v52 · 12 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -249,7 +250,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v51 · 12 dic</div>
+    <div class="pie">Gonpalu 2026 · Calendario v52 · 12 dic</div>
   </div>
 </main>
 <div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
@@ -302,7 +303,7 @@ const qp = new URLSearchParams(location.search).get("k");
 if (qp) { clave = qp; localStorage.setItem("gonpalu-portal-clave", clave); }
 function aviso(cls, txt){ const a = $("aviso"); a.className = cls; a.textContent = txt; }
 function fmtDia(d){ try { let f = new Date(String(d).replace(" ", "T")); if (isNaN(f)) f = new Date(d + "T12:00:00"); if (isNaN(f)) return d; let t = f.toLocaleDateString("es-ES", { weekday:"long", day:"numeric", month:"long" }); if (/\d{1,2}:\d{2}/.test(String(d))) t += " · " + String(f.getHours()).padStart(2,"0") + ":" + String(f.getMinutes()).padStart(2,"0"); return t; } catch(e){ return d; } }
-function tarjeta(s, conBotones){
+function tarjeta(s, conBotones, conRepetir=false){
   const div = document.createElement("div"); div.className = "tarjeta";
   const pill = s.estado === "pendiente" ? '<span class="estado-pill pill-pend">Pendiente</span>' :
                s.estado === "aceptado" ? '<span class="estado-pill pill-acep">Aceptado</span>' :
@@ -329,6 +330,9 @@ function tarjeta(s, conBotones){
       b.onclick = () => accion(s.id, a);
       acc.appendChild(b);
     });
+    if(conRepetir){
+      const b=document.createElement("button"); b.type="button"; b.className="edit-btn"; b.textContent="↻ Repetir registro"; b.onclick=()=>repetirRegistro(s); acc.append(b);
+    }
     div.appendChild(acc);
   }
   return div;
@@ -661,7 +665,7 @@ function rPintar(id){
   if(modo==="dia"){
     cont.replaceChildren();const fecha=$(campo+"-fecha").value;if(!fecha){cont.textContent="Elige una fecha para ver sus registros.";return;}
     const encontrados=porHora(rItems(id));if(!encontrados.length){cont.textContent="No hay registros para esa fecha con esta búsqueda.";return;}
-    encontrados.forEach(s=>{const tr=tarjeta(s,true);tr.dataset.servicioId=s.id;cont.append(tr);});return;
+    encontrados.forEach(s=>{const tr=tarjeta(s,true,true);tr.dataset.servicioId=s.id;cont.append(tr);});return;
   }
   const abre=rAbiertos.get(id+"/"+modo+(id==="historial"?"/"+cliSel:""))||new Set();
   rAbiertos.set(id+"/"+modo+(id==="historial"?"/"+cliSel:""),abre);const mapa=new Map();
@@ -677,7 +681,7 @@ function rPintar(id){
     const titulo=document.createElement("summary");titulo.append(document.createTextNode(g.t));
     const num=document.createElement("span");num.className="reg-cuenta";num.textContent="· "+g.lista.length;titulo.append(num);
     const box=document.createElement("div");box.className="reg-contenido";det.append(titulo,box);
-    const cargarGrupo=()=>{if(!box.children.length)g.lista.forEach(s=>{const tr=tarjeta(s,true);tr.dataset.servicioId=s.id;box.append(tr);});};
+    const cargarGrupo=()=>{if(!box.children.length)g.lista.forEach(s=>{const tr=tarjeta(s,true,true);tr.dataset.servicioId=s.id;box.append(tr);});};
     const recordar=()=>{if(det.open){abre.add(k);cargarGrupo();}else abre.delete(k);};
     if(det.open)cargarGrupo();det.addEventListener("toggle",recordar);cont.append(det);
   }
@@ -913,6 +917,18 @@ const serieActivos=new Set([1,2,3,4,5,6,0]);
 for(const [i,nom,corto] of [[1,"Lunes","L"],[2,"Martes","M"],[3,"Miércoles","X"],[4,"Jueves","J"],[5,"Viernes","V"],[6,"Sábado","S"],[0,"Domingo","D"]]){
   const b=document.createElement("button");b.type="button";b.textContent=corto;b.setAttribute("aria-label",nom);b.setAttribute("aria-pressed","true");
   b.onclick=()=>{if(serieActivos.has(i))serieActivos.delete(i);else serieActivos.add(i);b.setAttribute("aria-pressed",String(serieActivos.has(i)));serieVista();};$("serie-dias").append(b);
+}
+function repetirRegistro(s){
+  const tieneDatos=["a-cliente","a-servicio","a-cantidad","a-peso","a-notas","d-texto","serie-fin"].some(k=>$(k).value.trim())||$("a-alb-file").files.length;
+  if(tieneDatos&&!confirm("Hay datos sin guardar en Apuntar. ¿Sustituirlos por los de este registro?"))return;
+  $("d-limpiar").onclick();
+  $("a-cliente").value=s.cliente||"";$("a-cliente").onchange();
+  $("a-servicio").value=s.origen||"";$("a-servicio").onchange();
+  $("a-cantidad").value=s.cantidad??"";$("a-peso").value=s.peso??"";$("a-notas").value=s.notas||"";
+  aUnidad(/^bultos?$/i.test(String(s.tipo||"").trim())?"bultos":"palés");
+  $("a-dia").value="";
+  const aviso=$("a-copia");aviso.textContent="Datos copiados. Elige una fecha nueva. Puedes apuntar un solo servicio o usar Repetir servicio. No se ha copiado el albarán ni se ha guardado nada.";aviso.classList.remove("oculto");
+  pestana("apu");aviso.scrollIntoView({block:"center"});
 }
 function serieVista(){
   const box=$("serie-pre"), valor=$("a-dia").value,fin=$("serie-fin").value;box.replaceChildren();
@@ -1151,6 +1167,7 @@ function dRellenar(){
   $("d-rellenar").onclick = dRellenar;
   ["a-cliente","a-servicio","a-dia","a-cantidad"].forEach(id => { ["focus","input","change"].forEach(ev => $(id).addEventListener(ev, () => $(id).classList.remove("dud"))); });
   $("d-limpiar").onclick = () => {
+    $("a-copia").classList.add("oculto");
     $("d-texto").value = ""; $("d-res").innerHTML = "";
     $("a-cliente").value = ""; $("a-cliente").onchange();
     aCerrar("cliente"); aCerrar("servicio");
