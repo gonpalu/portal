@@ -138,7 +138,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v50 · 12 dic</div>
+    <div class="pie">Gonpalu 2026 · Calendario v51 · 12 dic</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-rev" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -163,14 +163,18 @@
     <details class="reg-grupo" id="pend-reg"><summary>Solicitudes pendientes <span class="reg-cuenta" id="pend-total"></span></summary><div id="pendientes" class="reg-contenido"></div></details>
     <h2>Registro de servicios</h2>
     <div class="reg-filtros" id="reg-filtros" role="group" aria-label="Agrupar el registro"></div>
-    <div id="registro"></div>
+    <div id="reg-fecha-caja" class="oculto"><label for="reg-fecha">Elige el día</label><input type="date" id="reg-fecha"></div>
+    <label for="reg-buscar">Buscar en registro</label><input id="reg-buscar" type="search" placeholder="Cliente, servicio o notas…" autocomplete="off">
+    <div id="registro" style="margin-top:10px"></div>
   </div>
   <div id="sec-cli" class="oculto">
     <h2>Clientes</h2>
     <div class="clic" id="cli-tarjetas"></div>
     <h2 id="hist-tit">Historial</h2>
     <div class="reg-filtros" id="hist-filtros" role="group" aria-label="Agrupar el historial"></div>
-    <div id="historial"></div>
+    <div id="hist-fecha-caja" class="oculto"><label for="hist-fecha">Elige el día</label><input type="date" id="hist-fecha"></div>
+    <label for="hist-buscar">Buscar en historial</label><input id="hist-buscar" type="search" placeholder="Cliente, servicio o notas…" autocomplete="off">
+    <div id="historial" style="margin-top:10px"></div>
   </div>
   <div id="sec-apu" class="oculto">
     <h2>Apuntar servicio</h2>
@@ -220,7 +224,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v50 · 12 dic
+      Versión: Gonpalu 2026 · Calendario v51 · 12 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -245,7 +249,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v50 · 12 dic</div>
+    <div class="pie">Gonpalu 2026 · Calendario v51 · 12 dic</div>
   </div>
 </main>
 <div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
@@ -630,7 +634,7 @@ function llenarClientes(){
   });
 }
 const rVistas={registro:"cliente",historial:"semana"};
-const rModos=[["cliente","Cliente"],["dia","Día"],["semana","Semana"],["estado","Estado"]];
+const rModos=[["cliente","Cliente"],["dia","Fecha"],["semana","Semana"],["estado","Estado"]];
 const rAbiertos=new Map();
 const rEstado={pendiente:"Pendientes",aceptado:"Aceptados",hecho:"Terminados",rechazado:"Rechazados"};
 function rFecha(iso){return new Date(iso+"T12:00:00Z");}
@@ -646,9 +650,20 @@ function rGrupo(s,modo){
   const ini=new Date(d);ini.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);const fin=new Date(ini);fin.setUTCDate(ini.getUTCDate()+6);
   return [rISO(ini),rFechaTexto(ini,{day:"numeric",month:"short"})+" al "+rFechaTexto(fin,{day:"numeric",month:"short",year:"numeric"})];
 }
-function rItems(id){ return id==="historial"&&cliSel ? datosServicios.filter(x=>x.cliente===cliSel) : datosServicios; }
+function rNorm(v){return String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();}
+function rCampos(id){return id==="registro"?"reg":"hist";}
+function rItems(id){
+  const c=rCampos(id),fecha=$(c+"-fecha").value, q=rNorm($(c+"-buscar").value).trim().split(/\s+/).filter(Boolean);
+  return datosServicios.filter(s=>(id!=="historial"||!cliSel||s.cliente===cliSel)&&(rVistas[id]!=="dia"||diaISO(s.dia)===fecha)&&q.every(v=>rNorm([s.cliente,s.origen,s.destino,s.notas,s.dia,s.hecho?"terminado":s.estado].join(" ")).includes(v)));
+}
 function rPintar(id){
-  const cont=$(id), modo=rVistas[id], abre=rAbiertos.get(id+"/"+modo+(id==="historial"?"/"+cliSel:""))||new Set();
+  const cont=$(id), modo=rVistas[id], campo=rCampos(id);
+  if(modo==="dia"){
+    cont.replaceChildren();const fecha=$(campo+"-fecha").value;if(!fecha){cont.textContent="Elige una fecha para ver sus registros.";return;}
+    const encontrados=porHora(rItems(id));if(!encontrados.length){cont.textContent="No hay registros para esa fecha con esta búsqueda.";return;}
+    encontrados.forEach(s=>{const tr=tarjeta(s,true);tr.dataset.servicioId=s.id;cont.append(tr);});return;
+  }
+  const abre=rAbiertos.get(id+"/"+modo+(id==="historial"?"/"+cliSel:""))||new Set();
   rAbiertos.set(id+"/"+modo+(id==="historial"?"/"+cliSel:""),abre);const mapa=new Map();
   for(const sv of porHora(rItems(id)).reverse()){
     const [k,t]=rGrupo(sv,modo); if(!mapa.has(k))mapa.set(k,{t,lista:[]}); mapa.get(k).lista.push(sv);
@@ -656,7 +671,7 @@ function rPintar(id){
   cont.replaceChildren();
   const ord=Object.keys(rEstado);
   const entradas=[...mapa].sort(([a],[b])=>modo==="cliente" ? a.localeCompare(b,"es") : modo==="estado" ? (ord.indexOf(a)+5)%5-(ord.indexOf(b)+5)%5 : b.localeCompare(a));
-  if(!entradas.length){cont.innerHTML='<div class="vacio">Todavía no hay servicios.</div>';return;}
+  if(!entradas.length){cont.textContent="No hay registros que coincidan.";return;}
   for(const [k,g] of entradas){
     const det=document.createElement("details");det.className="reg-grupo";det.open=abre.has(k);
     const titulo=document.createElement("summary");titulo.append(document.createTextNode(g.t));
@@ -668,9 +683,10 @@ function rPintar(id){
   }
 }
 for(const [id,fid] of [["registro","reg-filtros"],["historial","hist-filtros"]]){
+  const campo=rCampos(id);$(campo+"-fecha").onchange=()=>rPintar(id);$(campo+"-buscar").oninput=()=>rPintar(id);
   for(const [modo,t] of rModos){
     const b=document.createElement("button");b.type="button";b.textContent=t;b.setAttribute("aria-pressed",String(rVistas[id]===modo));
-    b.onclick=()=>{rVistas[id]=modo;for(const x of $(fid).children)x.setAttribute("aria-pressed",String(x===b));rPintar(id);};$(fid).append(b);
+    b.onclick=()=>{rVistas[id]=modo;$(campo+"-fecha-caja").classList.toggle("oculto",modo!=="dia");for(const x of $(fid).children)x.setAttribute("aria-pressed",String(x===b));rPintar(id);};$(fid).append(b);
   }
 }
 function pintar(lista){
@@ -886,6 +902,7 @@ selFecha = diaISO(new Date().toISOString());
 pintarMes();
 $("aviso-rev").onclick = () => {
   pestana("cal"); const sv=datosServicios.find(x=>x.revision); if(!sv)return;
+  $("reg-buscar").value="";if(rVistas.registro==="dia")$("reg-fecha").value=diaISO(sv.dia);
   const k=rGrupo(sv,rVistas.registro)[0], key="registro/"+rVistas.registro;
   if(!rAbiertos.has(key))rAbiertos.set(key,new Set());rAbiertos.get(key).add(k);rPintar("registro");
   const t=[...$("registro").querySelectorAll("[data-servicio-id]")].find(x=>x.dataset.servicioId===sv.id);if(t)t.scrollIntoView({behavior:"smooth",block:"center"});
