@@ -356,7 +356,7 @@ function pintarMes(){
   }
 }
 function abrirDia(fecha, lista, ocup){
-  const todo = lista.map(s => ({ h: horaDe(s.dia), t: s.origen + (s.cantidad ? " — " + s.cantidad + " palets" : "") + " (" + (s.estado === "aceptado" ? "Aceptado" : s.estado === "rechazado" ? "Rechazado" : "Pendiente") + ")" }))
+  const todo = lista.map(s => ({ h: horaDe(s.dia), t: s.origen + (s.cantidad ? " — " + s.cantidad + " " + (s.tipo || "palets") : "") + " (" + (s.estado === "aceptado" ? "Aceptado" : s.estado === "rechazado" ? "Rechazado" : "Pendiente") + ")" }))
     .concat(ocup.map(o => ({ h: horaDe(o.dia), t: "Ocupado" })));
   todo.sort((a, b) => a.h < b.h ? -1 : a.h > b.h ? 1 : 0);
   const f = new Date(fecha + "T12:00:00");
