@@ -93,6 +93,7 @@
   .gest-add input{flex:1; min-width:0;}
   .gest-add button{flex:none; padding:0 16px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#1d4d33; color:#b8f0cf; cursor:pointer;}
   .gest-add button:active{transform:scale(0.96); opacity:.8;}
+  .cr-modos{display:flex;gap:8px;margin-top:14px;}.cr-modos button{min-height:44px;padding:8px 15px;border:1px solid var(--borde);border-radius:12px;background:var(--campo);color:var(--texto);font:inherit;cursor:pointer;}.cr-modos button[aria-pressed="true"]{background:var(--teal);border-color:var(--turq);font-weight:bold;}.cr-grupo{border:1px solid var(--borde);border-radius:13px;background:var(--tarjeta);margin-bottom:8px;}.cr-grupo summary{cursor:pointer;padding:13px;font-weight:bold;}.cr-grupo summary::marker{color:var(--turq);}.cr-grupo>div{padding:0 8px;}
 </style>
 </head>
 <body ontouchstart="">
@@ -143,11 +144,10 @@
   <div class="reg">
     <h2>📋 Registro</h2>
     <button class="btn" id="recargar" style="margin-top:0; padding:12px; font-size:18px;">🔄 Actualizar registro</button>
-    <div id="reg-pend"></div>
-    <h2>Historial</h2>
-    <div id="reg-pasados"></div>
-    <h2>✔️ Terminados</h2>
-    <div id="reg-terminados"></div>
+    <div class="cr-modos" role="group" aria-label="Vista del registro"><button type="button" id="cr-estado" aria-pressed="true">Estado</button><button type="button" id="cr-fecha-btn" aria-pressed="false">Fecha</button></div>
+    <div class="oculto" id="cr-fecha-caja"><label for="cr-fecha">Elige el día</label><input type="date" id="cr-fecha"></div>
+    <label for="cr-buscar">Buscar en el registro</label><input type="search" id="cr-buscar" placeholder="Servicio o notas…" autocomplete="off">
+    <div id="cr-lista" style="margin-top:12px"></div>
   </div>
   <button class="gest-btn" id="salir" type="button" style="margin:18px auto 0;">Salir</button>
   <div class="pie">Gonpalu 2026 · v29 · 9 dic 00:30</div>
@@ -274,8 +274,7 @@ $("e-guardar").onclick = async () => {
   b.disabled = false; b.textContent = "💾 Guardar cambios";
 };
 async function cargarRegistro(){
-  const pend = $("reg-pend"), pas = $("reg-pasados");
-  pend.innerHTML = '<div class="vacio">⏳ Cargando…</div>'; pas.innerHTML = ""; $("reg-terminados").innerHTML = "";
+  const cont=$("cr-lista");cont.textContent="Cargando…";
   try {
     const r = await fetch(PORTAL_SCRIPT_URL + "?k=" + encodeURIComponent(CLAVE) + "&lista=1");
     const j = await r.json();
@@ -283,21 +282,38 @@ async function cargarRegistro(){
     if (!V6) await chequearV6();
     if (j.misServicios) { SRV_SERVIDOR = j.misServicios; SRV_OCULTOS = j.ocultos || []; pintarServicios(); if (!$("gest-caja").classList.contains("oculto")) pintarGestion(); }
     datosServicios = j.servicios; datosOcupados = j.ocupados || []; pintarMes();
-    const pends = j.servicios.filter(x => x.estado === "pendiente");
-    const pasados = j.servicios.filter(x => x.estado !== "pendiente" && !x.hecho);
-    const termin = j.servicios.filter(x => x.estado !== "pendiente" && x.hecho);
-    pend.innerHTML = pends.length ? "" : '<div class="vacio">Nada pendiente 🎉</div>';
-    pends.forEach(x => pend.appendChild(tarjeta(x, false)));
-    pas.innerHTML = pasados.length ? "" : '<div class="vacio">Sin historial todavía.</div>';
-    pasados.forEach(x => pas.appendChild(tarjeta(x, true)));
-    const ter = $("reg-terminados"); ter.innerHTML = termin.length ? "" : '<div class="vacio">Ninguno terminado todavía.</div>'; termin.forEach(x => ter.appendChild(tarjeta(x, true)));
+    crPintar();
   } catch(e) {
     if (String(e.message) === "Clave no válida") { localStorage.removeItem(LSP); CLAVE = ""; mostrarPuerta("La contraseña ya no vale. Escríbela otra vez."); return; }
-    pend.innerHTML = '<div class="vacio">El registro estará disponible en cuanto Gonzalo actualice el sistema.</div>';
-    pas.innerHTML = "";
+    cont.textContent="No se pudo cargar el registro. Pulsa Actualizar registro para reintentar.";
   }
 }
 
+let crModo="estado", crListo=false;
+const crAbiertos=new Set();
+function crNorm(v){return String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();}
+function crPintar(){
+  crListo=true;
+  const cont=$("cr-lista"), fecha=$("cr-fecha").value, q=crNorm($("cr-buscar").value).trim().split(/\s+/).filter(Boolean);
+  const lista=datosServicios.filter(s=>q.every(v=>crNorm([s.origen,s.destino,s.notas,s.dia].join(" ")).includes(v)));
+  cont.replaceChildren();
+  if(crModo==="fecha"){
+    if(!fecha){cont.textContent="Elige una fecha para ver sus registros.";return;}
+    const items=lista.filter(s=>diaISO(s.dia)===fecha).sort((a,b)=>horaDe(a.dia).localeCompare(horaDe(b.dia)));
+    if(!items.length){cont.textContent="No hay registros para esa fecha con esta búsqueda.";return;}
+    items.forEach(s=>cont.append(tarjeta(s,s.estado!=="pendiente")));return;
+  }
+  if(!lista.length){cont.textContent="No hay registros que coincidan.";return;}
+  for(const [key,titulo] of [["pendiente","Pendientes"],["aceptado","Aceptados"],["hecho","Terminados"],["rechazado","Rechazados"],["otros","Otros"]]){
+    const items=lista.filter(s=>(s.hecho?"hecho":["pendiente","aceptado","rechazado"].includes(s.estado)?s.estado:"otros")===key);if(!items.length)continue;
+    const det=document.createElement("details");det.className="cr-grupo";det.open=crAbiertos.has(key);
+    const sum=document.createElement("summary");sum.textContent=titulo+" · "+items.length;const body=document.createElement("div");
+    items.forEach(s=>body.append(tarjeta(s,s.estado!=="pendiente")));det.append(sum,body);cont.append(det);
+    det.ontoggle=()=>{if(det.open)crAbiertos.add(key);else crAbiertos.delete(key);};
+  }
+}
+function crVista(v){crModo=v;$("cr-estado").setAttribute("aria-pressed",String(v==="estado"));$("cr-fecha-btn").setAttribute("aria-pressed",String(v==="fecha"));$("cr-fecha-caja").classList.toggle("oculto",v!=="fecha");if(crListo)crPintar();}
+$("cr-fecha-btn").onclick=()=>crVista("fecha");$("cr-estado").onclick=()=>crVista("estado");$("cr-fecha").onchange=$("cr-buscar").oninput=()=>{if(crListo)crPintar();};
 let mesVisto = new Date(); mesVisto.setDate(1);
 let datosServicios = [];
 let VISTA_MES = false;
