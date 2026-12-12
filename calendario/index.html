@@ -138,7 +138,7 @@
     <input type="password" id="clave" placeholder="Escribe tu clave">
     <button class="btn" id="btn-clave">Entrar</button>
     <div id="clave-err" style="margin-top:14px; color:#f3b8b8; font-size:18px;"></div>
-    <div class="pie">Gonpalu 2026 · Calendario v49 · 12 dic</div>
+    <div class="pie">Gonpalu 2026 · Calendario v50 · 12 dic</div>
   </div>
   <div id="vista-lista" class="oculto">
     <div id="aviso-rev" class="oculto" style="background:#5a1f1f; border:2px solid #d65b5b; color:#ffd2d2; font-weight:700; font-size:20px; text-align:center; padding:14px; border-radius:14px; margin-bottom:12px; cursor:pointer;"></div>
@@ -194,6 +194,14 @@
     </div>
     <label for="a-dia">Día y hora *</label>
     <input type="datetime-local" id="a-dia">
+    <button class="gest-btn oculto" id="serie-abrir" type="button" aria-expanded="false">Repetir servicio</button>
+    <div id="serie" class="tarjeta oculto" style="margin-top:8px">
+      <label for="serie-fin">Repetir hasta (inclusive)</label><input id="serie-fin" type="date">
+      <p style="margin:12px 0 0">Días de la semana</p><div id="serie-dias" class="reg-filtros"></div>
+      <div id="serie-pre" class="gest-nota" aria-live="polite"></div>
+      <p class="gest-nota">Se guardará un servicio pendiente por fecha. Añade los albaranes después, uno por servicio.</p>
+      <div id="serie-aviso" class="gest-nota" role="status"></div>
+    </div>
     <div class="unidad-fila"><label for="a-cantidad">Cantidad *</label><select id="a-unidad" aria-label="Unidad de cantidad"><option value="palés">Palés</option><option value="bultos">Bultos</option></select></div>
     <div class="opcional">
       <div><input type="number" id="a-cantidad" inputmode="numeric" min="0" placeholder="Palés"></div>
@@ -212,7 +220,7 @@
       📅 <b>Calendario</b>: el mes con los servicios apuntados y debajo las solicitudes pendientes, para aceptarlas o rechazarlas. Toca un día y se abre un cuadro verde con sus servicios, para copiarlos o enviarlos.<br><br>
       👥 <b>Clientes</b>: la ficha de cada cliente (Richard, BCN, Ecomvalue 21, Loaner), el enlace a su web y su historial completo.<br><br>
       ✉️ Cuando un cliente apunta un servicio, te llega un aviso a tu correo.<br><br>
-      Versión: Gonpalu 2026 · Calendario v49 · 12 dic
+      Versión: Gonpalu 2026 · Calendario v50 · 12 dic
     </div>
     <div class="tarjeta info">🔑 La app pide tu clave al entrar. Si cambias de teléfono, vuelve a escribirla.</div>
     <h2>🔑 Contraseñas de las webs</h2>
@@ -237,7 +245,7 @@
     <button class="btn" id="btn-actualizar-app" type="button">🔄 Actualizar app</button>
     <div class="tarjeta info">Si algo no se ve bien, toca "Actualizar app": se descarga la última versión limpia.</div>
   </div>
-    <div class="pie">Gonpalu 2026 · Calendario v49 · 12 dic</div>
+    <div class="pie">Gonpalu 2026 · Calendario v50 · 12 dic</div>
   </div>
 </main>
 <div id="ptr" style="position:fixed; top:0; left:0; right:0; z-index:50; text-align:center; background:#1a3a5c; color:#cfe4f5; font-weight:700; font-size:18px; overflow:hidden; height:0; line-height:48px; transition:height .15s;"></div>
@@ -262,6 +270,7 @@
       <label for="e-alb-file">📎 Albarán (PDF o foto)</label>
       <div id="e-alb-act" class="info" style="opacity:.8;"></div>
       <input type="file" id="e-alb-file" accept="application/pdf,image/*">
+      <button class="btn btn-suave oculto" id="e-alb-solo" type="button">Guardar solo el albarán</button>
       <label class="chk oculto" id="e-alb-quitar-caja"><input type="checkbox" id="e-alb-quitar"> Quitar el albarán actual</label>
     </div>
     <div id="e-err" style="color:#f3b8b8; margin-top:10px;"></div>
@@ -677,8 +686,8 @@ function pintar(lista){
   $("hist-tit").textContent = cliSel ? "Historial de " + cliSel : "Historial";
   rPintar("registro"); rPintar("historial");
 }
-let V6 = false;
-async function chequearV6(){ try { const r = await fetch(PORTAL_SCRIPT_URL + "?ping=1"); const j = await r.json(); V6 = (j.v || 0) >= 6; } catch(e) { V6 = false; } $("a-alb-caja").classList.toggle("oculto", !V6); $("e-alb-sec").classList.toggle("oculto", !V6); }
+let V6 = false; let albaranSolo = false;
+async function chequearV6(){ try { const r = await fetch(PORTAL_SCRIPT_URL + "?ping=1"); const j = await r.json(); V6 = (j.v || 0) >= 6; albaranSolo = j.albaranTerminado===true; $("serie-abrir").classList.toggle("oculto",j.series!==true); } catch(e) { V6 = false; } $("a-alb-caja").classList.toggle("oculto", !V6); $("e-alb-sec").classList.toggle("oculto", !V6); }
 function aB64(blob){ return new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1] || ""); fr.onerror = () => ko(new Error("No se pudo leer el archivo.")); fr.readAsDataURL(blob); }); }
 async function leerAlbaran(f){
   if (!f) return null;
@@ -706,6 +715,7 @@ function abrirEditar(id){
   $("e-cantidad").value = sv.cantidad || ""; $("e-cantidad").setAttribute("aria-label","Cantidad en "+unidadTexto(sv.tipo)); $("e-cantidad").placeholder=unidadTexto(sv.tipo); $("e-peso").value = sv.peso || ""; $("e-notas").value = sv.notas || "";
   $("e-rev-caja").classList.toggle("oculto", !sv.revision);
   $("e-alb-act").innerHTML = ""; if (sv.albaran && /^https:\/\//.test(sv.albaran)) { const a = document.createElement("a"); a.href = sv.albaran; a.target = "_blank"; a.rel = "noopener"; a.style.color = "var(--turq)"; a.textContent = "📎 Ver albarán actual"; $("e-alb-act").appendChild(a); } else $("e-alb-act").textContent = "Sin albarán todavía.";
+  $("e-alb-solo").classList.toggle("oculto",!(albaranSolo && sv.hecho && sv.estado==="aceptado"));
   $("e-alb-file").value = ""; $("e-alb-quitar").checked = false; $("e-alb-quitar-caja").classList.toggle("oculto", !sv.albaran);
   $("e-err").textContent = ""; $("modal-edit").classList.remove("oculto");
 }
@@ -721,8 +731,23 @@ $("e-revisado").onclick = async () => {
   b.disabled = false; b.textContent = "✔️ Marcar revisado";
 };
 $("e-cancelar").onclick = () => $("modal-edit").classList.add("oculto");
+$("e-alb-solo").onclick=async()=>{
+  const b=$("e-alb-solo"), err=$("e-err"), f=$("e-alb-file").files[0], id=editId;
+  if(!f){err.textContent="Selecciona el albarán firmado (PDF o foto).";return;}
+  if($("e-alb-quitar").checked){err.textContent="Desmarca Quitar el albarán actual para subir el nuevo.";return;}
+  b.disabled=true;$("e-guardar").disabled=true;err.textContent="Guardando solo el albarán…";
+  try{
+    const j=await gPost({accion:"adjuntarAlbaranTerminado",id,albaran:await leerAlbaran(f)});
+    if(!j.ok){err.textContent=j.error||"No se pudo guardar el albarán.";return;}
+    await cargar(true);if(editId===id&&!$("modal-edit").classList.contains("oculto")){
+      abrirEditar(id);$("e-err").textContent="Albarán guardado. Estado y cita sin cambios.";
+    }
+  }catch(e){err.textContent="No se pudo confirmar el guardado. Revisa si aparece el albarán antes de volver a subirlo.";}
+  finally{b.disabled=false;$("e-guardar").disabled=false;}
+};
 $("e-guardar").onclick = async () => {
   const sv = datosServicios.find(x => x.id === editId); if (!sv) return;
+  if(albaranSolo&&sv.hecho&&sv.estado==="aceptado"&&$("e-alb-file").files[0]){ $("e-err").textContent="Para adjuntar sin modificar la cita, pulsa Guardar solo el albarán.";return;}
   const servicio = $("e-servicio").value.trim(), dia = $("e-dia").value;
   if (!servicio) { $("e-err").textContent = "⚠️ Falta el servicio."; return; }
   if (!dia) { $("e-err").textContent = "⚠️ Falta el día y la hora."; return; }
@@ -867,6 +892,51 @@ $("aviso-rev").onclick = () => {
 };
 $("aviso-pend").onclick = () => { pestana("cal"); $("pend-reg").open=true; $("pend-reg").scrollIntoView({behavior:"smooth",block:"start"}); };
 entrar();
+const serieActivos=new Set([1,2,3,4,5,6,0]);
+for(const [i,nom,corto] of [[1,"Lunes","L"],[2,"Martes","M"],[3,"Miércoles","X"],[4,"Jueves","J"],[5,"Viernes","V"],[6,"Sábado","S"],[0,"Domingo","D"]]){
+  const b=document.createElement("button");b.type="button";b.textContent=corto;b.setAttribute("aria-label",nom);b.setAttribute("aria-pressed","true");
+  b.onclick=()=>{if(serieActivos.has(i))serieActivos.delete(i);else serieActivos.add(i);b.setAttribute("aria-pressed",String(serieActivos.has(i)));serieVista();};$("serie-dias").append(b);
+}
+function serieVista(){
+  const box=$("serie-pre"), valor=$("a-dia").value,fin=$("serie-fin").value;box.replaceChildren();
+  if(!valor||!fin){box.textContent="Elige el inicio y el último día para ver las fechas.";return;}
+  const ini=rFecha(valor.slice(0,10)),end=rFecha(fin);if(end<ini){box.textContent="El último día no puede ser anterior al primero.";return;}
+  if((end-ini)/86400000>90){box.textContent="Elige un periodo de hasta 90 días.";return;}
+  const fechas=[];for(const d=new Date(ini);d<=end;d.setUTCDate(d.getUTCDate()+1))if(serieActivos.has(d.getUTCDay()))fechas.push(new Date(d));
+  if(!fechas.length){box.textContent="No hay fechas con esos días.";return [];}
+  if(fechas.length>30){box.textContent="Reduce la serie a un máximo de 30 fechas.";return [];}
+  const t=document.createElement("strong");t.textContent=fechas.length+" servicios a las "+valor.slice(11,16);box.append(t);
+  const lista=document.createElement("ol");for(const d of fechas){const li=document.createElement("li");li.textContent=rFechaTexto(d,{weekday:"long",day:"numeric",month:"short"});lista.append(li);}box.append(lista);
+  return fechas.map(d=>rISO(d)+" "+valor.slice(11,16));
+}
+$("serie-abrir").onclick=()=>{const visible=!$("serie").classList.toggle("oculto");$("serie-abrir").setAttribute("aria-expanded",String(visible));$("a-enviar").textContent=visible?"Comprobar y apuntar serie":"📨 Apuntar servicio";if(visible)serieVista();};
+$("a-dia").addEventListener("change",serieVista);$("serie-fin").addEventListener("change",serieVista);
+async function serieGuardar(){
+  const not=$("serie-aviso"), btn=$("a-enviar"), fechas=serieVista()||[];
+  const cliente=aClienteActual(), origen=aNombre(aServicios(cliente),$("a-servicio").value), cantidad=$("a-cantidad").value;
+  if(!cliente||!origen||!Number.isInteger(+cantidad)||+cantidad<1||fechas.length<2){not.textContent="Completa cliente, servicio, cantidad y al menos dos fechas.";return;}
+  if($("a-alb-file").files.length||$("a-guardar-serv").checked){not.textContent="Para una serie, quita el adjunto y desmarca guardar en la lista. Puedes hacerlo aparte.";return;}
+  const p={cliente,origen,cantidad,fechas,tipo:$("a-unidad").value,peso:$("a-peso").value,notas:$("a-notas").value};
+  btn.disabled=true;not.textContent="Comprobando fechas…";
+  try {
+    const huella=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(p)))),x=>x.toString(16).padStart(2,"0")).join("");
+    const ref="gonpalu-serie-en-curso-"+huella;
+    let lote=sessionStorage.getItem(ref);
+    const revisar=j=>{not.textContent=(j.error||"No se pudo comprobar la serie.")+(j.coincidencias?.length?"\n"+j.coincidencias.join(", "):"");};
+    if(!lote){
+      const prev=await gPost({...p,accion:"preverSerie"});if(!prev.ok){revisar(prev);return;}
+      if(!confirm("¿Apuntar "+fechas.length+" servicios pendientes?\n\n"+cliente+" · "+origen+"\n"+cantidad+" "+p.tipo+" por servicio\n\n"+fechas.join("\n"))) {not.textContent="No se guardó nada.";return;}
+      lote=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");sessionStorage.setItem(ref,lote);
+    }
+    not.textContent="Guardando la serie…";
+    const j=await gPost({...p,accion:"guardarSerie",lote});
+    if(!j.ok){revisar(j);return;}
+    sessionStorage.removeItem(ref);
+    not.textContent=j.total+" servicios pendientes "+(j.yaGuardada?"ya estaban guardados.":"guardados.")+(j.aviso===false?" El aviso por correo no se pudo enviar.":"");
+    $("a-cantidad").value="";$("a-peso").value="";$("a-notas").value="";aUnidad("palés");cargar(true);
+  } catch(e){not.textContent="No pude confirmar el guardado. Sin cambiar los datos, pulsa de nuevo para comprobar la misma serie.";}
+  finally{btn.disabled=false;}
+}
 /* ===== Dictado: rellenar el formulario de Apuntar desde una frase ===== */
 const D_NUM = {cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintiun:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,trescientos:300,cuatrocientos:400,quinientos:500,seiscientos:600,setecientos:700,ochocientos:800,novecientos:900};
 const D_DIAS = {domingo:0,lunes:1,martes:2,miercoles:3,jueves:4,viernes:5,sabado:6};
@@ -1067,6 +1137,7 @@ function dRellenar(){
     $("d-texto").value = ""; $("d-res").innerHTML = "";
     $("a-cliente").value = ""; $("a-cliente").onchange();
     aCerrar("cliente"); aCerrar("servicio");
+    $("serie-fin").value="";$("serie-aviso").textContent="";if(!$("serie").classList.contains("oculto"))$("serie-abrir").onclick();
     $("a-servicio").value = ""; $("a-servicio").onchange();
     $("a-cantidad").value = ""; aUnidad("palés"); $("a-peso").value = ""; $("a-notas").value = "";
     $("a-guardar-serv").checked = false;
@@ -1077,6 +1148,7 @@ function dRellenar(){
   const orig = $("a-enviar").onclick;
   $("a-enviar").onclick = async ev => {
     if (document.querySelector("#sec-apu .dud")) { aviso("error", "⚠️ Revisa lo marcado en rojo antes de apuntar."); return; }
+    if(!$("serie").classList.contains("oculto")) return await serieGuardar();
     const r = await orig(ev);
     if ($("a-cantidad").value === "") { $("d-texto").value = ""; $("d-res").innerHTML = ""; }
     return r;
